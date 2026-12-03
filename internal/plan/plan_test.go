@@ -117,18 +117,12 @@ func (f *fakeChanger) ProposeChange(owner, repo string, change plan.Change) (str
 	return "https://github.com/" + owner + "/" + repo + "/pull/1", nil
 }
 
-func TestExecute_dryRunChangesNothing(t *testing.T) {
-	changer := &fakeChanger{}
+func TestPreview_describesActionsWithoutChangingGitHub(t *testing.T) {
 	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
 	var out bytes.Buffer
 
-	if err := plan.Execute(changer, actions, true, &out); err != nil {
-		t.Fatal(err)
-	}
+	plan.Preview(actions, &out)
 
-	if len(changer.calls) != 0 {
-		t.Fatalf("dry run must not call GitHub, got %v", changer.calls)
-	}
 	for _, want := range []string{"[dry-run]", "create public repository me/.github", "open PR on me/.github"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, out.String())
@@ -136,12 +130,12 @@ func TestExecute_dryRunChangesNothing(t *testing.T) {
 	}
 }
 
-func TestExecute_appliesActionsInOrder(t *testing.T) {
+func TestRun_appliesActionsInOrder(t *testing.T) {
 	changer := &fakeChanger{}
 	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
 	var out bytes.Buffer
 
-	if err := plan.Execute(changer, actions, false, &out); err != nil {
+	if err := plan.Run(changer, actions, &out); err != nil {
 		t.Fatal(err)
 	}
 
@@ -151,6 +145,21 @@ func TestExecute_appliesActionsInOrder(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "https://github.com/me/.github/pull/1") {
 		t.Errorf("expected PR URL in:\n%s", out.String())
+	}
+}
+
+func TestPreviewAndRun_reportNothingToDo(t *testing.T) {
+	var preview, run bytes.Buffer
+
+	plan.Preview(nil, &preview)
+	if err := plan.Run(&fakeChanger{}, nil, &run); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, out := range []string{preview.String(), run.String()} {
+		if out != "✔ nothing to do\n" {
+			t.Errorf("expected nothing to do, got %q", out)
+		}
 	}
 }
 

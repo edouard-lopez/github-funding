@@ -136,25 +136,36 @@ func Apply(owner string, state scan.GlobalState, current, desired []byte) ([]Act
 	return []Action{write}, nil
 }
 
-// Execute previews the actions when dryRun is true, and applies them otherwise.
-func Execute(changer Changer, actions []Action, dryRun bool, out io.Writer) error {
-	if len(actions) == 0 {
-		fmt.Fprintln(out, "✔ nothing to do")
+// Preview describes the actions without changing GitHub.
+func Preview(actions []Action, out io.Writer) {
+	if reportNothingToDo(actions, out) {
+		return
+	}
+	for _, action := range actions {
+		fmt.Fprintln(out, "[dry-run] would", describe(action))
+	}
+	fmt.Fprintln(out, "Run again with --yes to apply.")
+}
+
+// Run applies the actions in order and stops at the first failure.
+func Run(changer Changer, actions []Action, out io.Writer) error {
+	if reportNothingToDo(actions, out) {
 		return nil
 	}
 	for _, action := range actions {
-		if dryRun {
-			fmt.Fprintln(out, "[dry-run] would", describe(action))
-			continue
-		}
 		if err := apply(changer, action, out); err != nil {
 			return fmt.Errorf("%s: %w", describe(action), err)
 		}
 	}
-	if dryRun {
-		fmt.Fprintln(out, "Run again with --yes to apply.")
-	}
 	return nil
+}
+
+func reportNothingToDo(actions []Action, out io.Writer) bool {
+	if len(actions) > 0 {
+		return false
+	}
+	fmt.Fprintln(out, "✔ nothing to do")
+	return true
 }
 
 func apply(changer Changer, action Action, out io.Writer) error {

@@ -133,7 +133,7 @@ func runRemove(args []string, env Env) error {
 	if err != nil {
 		return err
 	}
-	return plan.Execute(env.Changer, actions, !*yes, env.Stdout)
+	return carryOut(actions, *yes, env)
 }
 
 func runApply(args []string, env Env) error {
@@ -158,7 +158,16 @@ func runApply(args []string, env Env) error {
 	if err != nil {
 		return err
 	}
-	return plan.Execute(env.Changer, actions, !*yes, env.Stdout)
+	return carryOut(actions, *yes, env)
+}
+
+// carryOut applies the actions with --yes, and only previews them otherwise.
+func carryOut(actions []plan.Action, yes bool, env Env) error {
+	if !yes {
+		plan.Preview(actions, env.Stdout)
+		return nil
+	}
+	return plan.Run(env.Changer, actions, env.Stdout)
 }
 
 func newFlagSet(name string) *flag.FlagSet {
