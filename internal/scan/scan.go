@@ -5,6 +5,8 @@ package scan
 import (
 	"errors"
 	"fmt"
+	"slices"
+	"sync"
 
 	"github.com/edouard-lopez/github-funding/internal/funding"
 )
@@ -116,23 +118,34 @@ func ReadGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
 	return GlobalPresent, content, nil
 }
 
+// maxConcurrentRepos bounds parallel gh calls, to stay within GitHub's
+// secondary rate limits while hiding most of each call's latency.
+const maxConcurrentRepos = 8
+
 func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
 	repos, err := gh.ListRepos(owner)
 	if err != nil {
 		return nil, fmt.Errorf("list repositories of %s: %w", owner, err)
 	}
-	var files []funding.RepoFile
-	for _, repo := range repos {
-		if repo.Name == GlobalRepo {
-			continue
-		}
-		found, err := fundingFilesOf(gh, owner, repo)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, found...)
+	repos = slices.DeleteFunc(slices.Clone(repos), func(repo Repo) bool { return repo.Name == GlobalRepo })
+
+	found := make([][]funding.RepoFile, len(repos))
+	errs := make([]error, len(repos))
+	slots := make(chan struct{}, maxConcurrentRepos)
+	var wg sync.WaitGroup
+	for i, repo := range repos {
+		wg.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer func() { <-slots; wg.Done() }()
+			found[i], errs[i] = fundingFilesOf(gh, owner, repo)
+		}()
 	}
-	return files, nil
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	return slices.Concat(found...), nil
 }
 
 func fundingFilesOf(gh GitHub, owner string, repo Repo) ([]funding.RepoFile, error) {

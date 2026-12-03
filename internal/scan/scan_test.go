@@ -2,7 +2,11 @@ package scan_test
 
 import (
 	"errors"
+	"fmt"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/scan"
@@ -140,5 +144,62 @@ func assertStatuses(t *testing.T, rows []scan.Row, want map[string]funding.Statu
 		if status, ok := want[key]; !ok || status != row.Status {
 			t.Errorf("%s: expected %v, got %v", key, want[key], row.Status)
 		}
+	}
+}
+
+// slowGitHub records how many GetFile calls run at the same time.
+type slowGitHub struct {
+	fakeGitHub
+	inFlight, maxInFlight atomic.Int32
+	mu                    sync.Mutex
+}
+
+func (s *slowGitHub) GetFile(owner, repo, path string) ([]byte, bool, error) {
+	now := s.inFlight.Add(1)
+	defer s.inFlight.Add(-1)
+	s.mu.Lock()
+	s.maxInFlight.Store(max(s.maxInFlight.Load(), now))
+	s.mu.Unlock()
+	time.Sleep(5 * time.Millisecond)
+	return s.fakeGitHub.GetFile(owner, repo, path)
+}
+
+func TestScan_readsRepositoriesConcurrentlyInOrder(t *testing.T) {
+	gh := &slowGitHub{fakeGitHub: fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": global}}}
+	for i := range 20 {
+		name := fmt.Sprintf("repo-%02d", i)
+		gh.repos = append(gh.repos, scan.Repo{Name: name})
+		gh.files[name+"/FUNDING.yml"] = global
+	}
+	gh.repos = append(gh.repos, scan.Repo{Name: ".github"})
+
+	result, err := scan.Scan(gh, "me", scan.Options{})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gh.maxInFlight.Load() < 2 {
+		t.Errorf("expected concurrent reads, got at most %d at once", gh.maxInFlight.Load())
+	}
+	for i, row := range result.Rows {
+		if want := fmt.Sprintf("repo-%02d", i); row.File.Repo != want {
+			t.Fatalf("row %d: expected %s, got %s", i, want, row.File.Repo)
+		}
+	}
+}
+
+type brokenFileGitHub struct{ fakeGitHub }
+
+func (brokenFileGitHub) GetFile(_, repo, _ string) ([]byte, bool, error) {
+	if repo == ".github" {
+		return []byte(global), true, nil
+	}
+	return nil, false, errors.New("boom")
+}
+
+func TestScan_reportsFileReadErrors(t *testing.T) {
+	gh := brokenFileGitHub{fakeGitHub{repos: []scan.Repo{{Name: ".github"}, {Name: "a"}, {Name: "b"}}}}
+	if _, err := scan.Scan(gh, "me", scan.Options{}); err == nil {
+		t.Fatal("expected the read error")
 	}
 }
