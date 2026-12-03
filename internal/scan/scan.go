@@ -1,0 +1,171 @@
+// Package scan finds every FUNDING.yml of a GitHub owner and compares
+// each one with the owner's global FUNDING.yml.
+package scan
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/edouard-lopez/github-funding/internal/funding"
+)
+
+// GlobalRepo is the repository that holds an owner's default community files.
+const GlobalRepo = ".github"
+
+// GlobalPath is where GitHub reads the default FUNDING.yml in GlobalRepo.
+const GlobalPath = ".github/FUNDING.yml"
+
+// FundingPaths lists every place GitHub reads a repository's FUNDING.yml.
+var FundingPaths = []string{".github/FUNDING.yml", "FUNDING.yml", "docs/FUNDING.yml"}
+
+// ErrNoGlobal means neither the owner nor the caller provided a global file.
+var ErrNoGlobal = errors.New("no global FUNDING.yml: pass one with --global")
+
+// Repo is the part of a GitHub repository the scan needs.
+type Repo struct {
+	Name     string
+	Archived bool
+	Fork     bool
+	Private  bool
+}
+
+// GitHub is the read access the scan needs.
+type GitHub interface {
+	ListRepos(owner string) ([]Repo, error)
+	GetRepo(owner, name string) (repo Repo, found bool, err error)
+	GetFile(owner, repo, path string) (content []byte, found bool, err error)
+}
+
+// GlobalState describes the owner's GlobalRepo.
+type GlobalState int
+
+const (
+	GlobalMissing   GlobalState = iota // no GlobalRepo: apply creates it
+	GlobalPrivate                      // GlobalRepo is private: GitHub ignores it
+	GlobalNoFunding                    // GlobalRepo exists without FUNDING.yml
+	GlobalPresent                      // GlobalRepo is public with FUNDING.yml
+)
+
+func (s GlobalState) String() string {
+	return [...]string{"missing", "private", "no FUNDING.yml", "present"}[s]
+}
+
+// Options tune a scan.
+type Options struct {
+	// Global overrides the owner's global FUNDING.yml as the reference.
+	Global []byte
+	// IncludeForks compares forks instead of skipping them.
+	IncludeForks bool
+}
+
+// Row is one FUNDING.yml found in a repository.
+type Row struct {
+	File   funding.RepoFile
+	Status funding.Status
+	Diff   funding.LineDiff
+}
+
+// Result is the outcome of a scan.
+type Result struct {
+	Owner     string
+	Global    GlobalState
+	Reference []byte
+	Rows      []Row
+}
+
+// Scan lists every FUNDING.yml of the owner and classifies each one.
+func Scan(gh GitHub, owner string, opts Options) (Result, error) {
+	state, ownerGlobal, err := readGlobal(gh, owner)
+	if err != nil {
+		return Result{}, err
+	}
+	reference := opts.Global
+	if reference == nil {
+		reference = ownerGlobal
+	}
+	if reference == nil {
+		return Result{}, ErrNoGlobal
+	}
+	files, err := findFundingFiles(gh, owner)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{
+		Owner:     owner,
+		Global:    state,
+		Reference: reference,
+		Rows:      classifyAll(reference, files, opts.IncludeForks),
+	}, nil
+}
+
+func readGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
+	repo, found, err := gh.GetRepo(owner, GlobalRepo)
+	if err != nil {
+		return 0, nil, fmt.Errorf("read %s/%s: %w", owner, GlobalRepo, err)
+	}
+	if !found {
+		return GlobalMissing, nil, nil
+	}
+	if repo.Private {
+		return GlobalPrivate, nil, nil
+	}
+	content, found, err := gh.GetFile(owner, GlobalRepo, GlobalPath)
+	if err != nil {
+		return 0, nil, fmt.Errorf("read %s/%s/%s: %w", owner, GlobalRepo, GlobalPath, err)
+	}
+	if !found {
+		return GlobalNoFunding, nil, nil
+	}
+	return GlobalPresent, content, nil
+}
+
+func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
+	repos, err := gh.ListRepos(owner)
+	if err != nil {
+		return nil, fmt.Errorf("list repositories of %s: %w", owner, err)
+	}
+	var files []funding.RepoFile
+	for _, repo := range repos {
+		if repo.Name == GlobalRepo {
+			continue
+		}
+		found, err := fundingFilesOf(gh, owner, repo)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, found...)
+	}
+	return files, nil
+}
+
+func fundingFilesOf(gh GitHub, owner string, repo Repo) ([]funding.RepoFile, error) {
+	var files []funding.RepoFile
+	for _, path := range FundingPaths {
+		content, found, err := gh.GetFile(owner, repo.Name, path)
+		if err != nil {
+			return nil, fmt.Errorf("read %s/%s/%s: %w", owner, repo.Name, path, err)
+		}
+		if found {
+			files = append(files, funding.RepoFile{
+				Repo: repo.Name, Path: path, Content: content,
+				Archived: repo.Archived, Fork: repo.Fork,
+			})
+		}
+	}
+	return files, nil
+}
+
+func classifyAll(reference []byte, files []funding.RepoFile, includeForks bool) []Row {
+	rows := make([]Row, 0, len(files))
+	for _, file := range files {
+		if includeForks {
+			file.Fork = false
+		}
+		rows = append(rows, Row{
+			File:   file,
+			Status: funding.Classify(reference, file),
+			Diff:   funding.Diff(reference, file.Content),
+		})
+	}
+	return rows
+}

@@ -1,0 +1,131 @@
+// Package cli parses the command line and runs the matching command.
+package cli
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/edouard-lopez/github-funding/internal/funding"
+	"github.com/edouard-lopez/github-funding/internal/report"
+	"github.com/edouard-lopez/github-funding/internal/scan"
+)
+
+const usage = `usage:
+  github-funding validate FILE
+  github-funding list OWNER [--global FILE] [--diff] [--forks] [--no-color]
+`
+
+// Exit codes.
+const (
+	exitOK    = 0
+	exitError = 1
+	exitUsage = 2
+)
+
+// Env holds what the commands need from the outside world.
+type Env struct {
+	GitHub scan.GitHub
+	Stdout io.Writer
+	Stderr io.Writer
+	// Color enables ANSI colors, usually when Stdout is a terminal.
+	Color bool
+}
+
+var errUsage = errors.New("invalid usage")
+
+// Run executes the command in args and returns the process exit code.
+func Run(args []string, env Env) int {
+	err := dispatch(args, env)
+	switch {
+	case err == nil:
+		return exitOK
+	case errors.Is(err, errUsage):
+		fmt.Fprint(env.Stderr, usage)
+		return exitUsage
+	default:
+		fmt.Fprintln(env.Stderr, "error:", err)
+		return exitError
+	}
+}
+
+func dispatch(args []string, env Env) error {
+	if len(args) == 0 {
+		return errUsage
+	}
+	switch args[0] {
+	case "validate":
+		return runValidate(args[1:], env)
+	case "list":
+		return runList(args[1:], env)
+	default:
+		return errUsage
+	}
+}
+
+func runValidate(args []string, env Env) error {
+	if len(args) != 1 {
+		return errUsage
+	}
+	if _, err := readValidFunding(args[0]); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Stdout, "✔ valid: %s\n", args[0])
+	return nil
+}
+
+func runList(args []string, env Env) error {
+	flags := flag.NewFlagSet("list", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	globalPath := flags.String("global", "", "FUNDING.yml to compare with, instead of the owner's .github one")
+	showDiff := flags.Bool("diff", false, "print a diff under each differing file")
+	includeForks := flags.Bool("forks", false, "compare forks instead of skipping them")
+	noColor := flags.Bool("no-color", false, "disable colors")
+
+	positional, err := parseInterspersed(flags, args)
+	if err != nil || len(positional) != 1 {
+		return errUsage
+	}
+
+	opts := scan.Options{IncludeForks: *includeForks}
+	if *globalPath != "" {
+		if opts.Global, err = readValidFunding(*globalPath); err != nil {
+			return err
+		}
+	}
+	result, err := scan.Scan(env.GitHub, positional[0], opts)
+	if err != nil {
+		return err
+	}
+	report.Render(env.Stdout, result, report.Options{Color: env.Color && !*noColor, ShowDiff: *showDiff})
+	return nil
+}
+
+// parseInterspersed accepts flags before and after positional arguments.
+func parseInterspersed(flags *flag.FlagSet, args []string) ([]string, error) {
+	var positional []string
+	for {
+		if err := flags.Parse(args); err != nil {
+			return nil, err
+		}
+		args = flags.Args()
+		if len(args) == 0 {
+			return positional, nil
+		}
+		positional = append(positional, args[0])
+		args = args[1:]
+	}
+}
+
+func readValidFunding(path string) ([]byte, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if errs := funding.Validate(content); len(errs) > 0 {
+		return nil, fmt.Errorf("%s is not a valid FUNDING.yml: %w", path, errors.Join(errs...))
+	}
+	return content, nil
+}
