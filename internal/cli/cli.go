@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"runtime/debug"
+	"strings"
 
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/plan"
@@ -15,15 +16,52 @@ import (
 	"github.com/edouard-lopez/github-funding/internal/scan"
 )
 
-const usage = `usage:
-  github-funding validate FILE
-  github-funding list OWNER [--global FILE] [--diff] [--forks] [--no-color]
-  github-funding remove OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]
-  github-funding apply OWNER --global FILE [--yes]
-  github-funding version
+// synopses lists each command's arguments, in the order usage shows them.
+var synopses = []struct{ command, args string }{
+	{"validate", "FILE"},
+	{"list", "OWNER [--global FILE] [--diff] [--forks] [--no-color]"},
+	{"remove", "OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]"},
+	{"apply", "OWNER --global FILE [--yes]"},
+	{"version", ""},
+}
 
-remove and apply only preview changes unless --yes is set.
-`
+var usage = func() string {
+	var text strings.Builder
+	text.WriteString("usage:\n")
+	for _, s := range synopses {
+		fmt.Fprintln(&text, "  "+synopsis(s.command))
+	}
+	text.WriteString("\nremove and apply only preview changes unless --yes is set.\n")
+	text.WriteString("Run 'github-funding COMMAND -h' for the flags of a command.\n")
+	return text.String()
+}()
+
+func synopsis(command string) string {
+	for _, s := range synopses {
+		if s.command == command {
+			return strings.TrimSpace("github-funding " + command + " " + s.args)
+		}
+	}
+	return "github-funding " + command
+}
+
+// commandHelp documents a command and every flag of its flag set.
+func commandHelp(flags *flag.FlagSet) string {
+	var text strings.Builder
+	fmt.Fprintf(&text, "usage:\n  %s\n", synopsis(flags.Name()))
+	if hasFlags(flags) {
+		text.WriteString("\nflags:\n")
+		flags.SetOutput(&text)
+		flags.PrintDefaults()
+	}
+	return text.String()
+}
+
+func hasFlags(flags *flag.FlagSet) bool {
+	found := false
+	flags.VisitAll(func(*flag.Flag) { found = true })
+	return found
+}
 
 // Exit codes.
 const (
@@ -42,19 +80,22 @@ type Env struct {
 	Color bool
 }
 
-var (
-	errUsage = errors.New("invalid usage")
-	errHelp  = errors.New("help requested")
-)
+var errUsage = errors.New("invalid usage")
+
+// helpError carries the help text a user asked for with -h or help.
+type helpError struct{ text string }
+
+func (helpError) Error() string { return "help requested" }
 
 // Run executes the command in args and returns the process exit code.
 func Run(args []string, env Env) int {
 	err := dispatch(args, env)
+	var help helpError
 	switch {
 	case err == nil:
 		return exitOK
-	case errors.Is(err, errHelp):
-		fmt.Fprint(env.Stdout, usage)
+	case errors.As(err, &help):
+		fmt.Fprint(env.Stdout, help.text)
 		return exitOK
 	case errors.Is(err, errUsage):
 		if err != errUsage {
@@ -74,7 +115,7 @@ func dispatch(args []string, env Env) error {
 	}
 	switch args[0] {
 	case "help", "-h", "--help":
-		return errHelp
+		return helpError{usage}
 	case "version":
 		fmt.Fprintln(env.Stdout, "github-funding", version())
 		return nil
@@ -92,13 +133,17 @@ func dispatch(args []string, env Env) error {
 }
 
 func runValidate(args []string, env Env) error {
-	if len(args) != 1 {
-		return errUsage
-	}
-	if _, err := readValidFunding(args[0]); err != nil {
+	positional, err := parseArgs(newFlagSet("validate"), args)
+	if err != nil {
 		return err
 	}
-	fmt.Fprintf(env.Stdout, "✔ valid: %s\n", args[0])
+	if len(positional) != 1 {
+		return errUsage
+	}
+	if _, err := readValidFunding(positional[0]); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Stdout, "✔ valid: %s\n", positional[0])
 	return nil
 }
 
@@ -149,7 +194,7 @@ func runRemove(args []string, env Env) error {
 
 func runApply(args []string, env Env) error {
 	flags := newFlagSet("apply")
-	globalPath := flags.String("global", "", "FUNDING.yml to publish in the owner's .github repository")
+	globalPath := flags.String("global", "", "`FILE` to publish as the owner's .github/FUNDING.yml (required)")
 	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
 
 	positional, err := parseArgs(flags, args)
@@ -192,7 +237,7 @@ type scanFlags struct {
 
 func addScanFlags(flags *flag.FlagSet, forksUsage string) scanFlags {
 	return scanFlags{
-		globalPath:   flags.String("global", "", "FUNDING.yml to compare with, instead of the owner's .github one"),
+		globalPath:   flags.String("global", "", "`FILE` to compare with, instead of the owner's .github/FUNDING.yml"),
 		includeForks: flags.Bool("forks", false, forksUsage),
 	}
 }
@@ -213,12 +258,12 @@ func newFlagSet(name string) *flag.FlagSet {
 }
 
 // parseArgs parses flags and returns the positional arguments,
-// or errHelp, or a usage error naming the bad flag.
+// or the command's help, or a usage error naming the bad flag.
 func parseArgs(flags *flag.FlagSet, args []string) ([]string, error) {
 	positional, err := parseInterspersed(flags, args)
 	switch {
 	case errors.Is(err, flag.ErrHelp):
-		return nil, errHelp
+		return nil, helpError{commandHelp(flags)}
 	case err != nil:
 		return nil, fmt.Errorf("%w: %v", errUsage, err)
 	default:
