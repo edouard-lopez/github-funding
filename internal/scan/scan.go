@@ -37,18 +37,14 @@ type GitHub interface {
 }
 
 // GlobalState describes the owner's GlobalRepo.
-type GlobalState int
+type GlobalState string
 
 const (
-	GlobalMissing   GlobalState = iota // no GlobalRepo: apply creates it
-	GlobalPrivate                      // GlobalRepo is private: GitHub ignores it
-	GlobalNoFunding                    // GlobalRepo exists without FUNDING.yml
-	GlobalPresent                      // GlobalRepo is public with FUNDING.yml
+	GlobalMissing   GlobalState = "missing"        // no GlobalRepo: apply creates it
+	GlobalPrivate   GlobalState = "private"        // GlobalRepo is private: GitHub ignores it
+	GlobalNoFunding GlobalState = "no FUNDING.yml" // GlobalRepo exists without FUNDING.yml
+	GlobalPresent   GlobalState = "present"        // GlobalRepo is public with FUNDING.yml
 )
-
-func (s GlobalState) String() string {
-	return [...]string{"missing", "private", "no FUNDING.yml", "present"}[s]
-}
 
 // Options tune a scan.
 type Options struct {
@@ -102,7 +98,7 @@ func Scan(gh GitHub, owner string, opts Options) (Result, error) {
 func ReadGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
 	repo, found, err := gh.GetRepo(owner, GlobalRepo)
 	if err != nil {
-		return 0, nil, fmt.Errorf("read %s/%s: %w", owner, GlobalRepo, err)
+		return "", nil, fmt.Errorf("read %s/%s: %w", owner, GlobalRepo, err)
 	}
 	if !found {
 		return GlobalMissing, nil, nil
@@ -112,7 +108,7 @@ func ReadGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
 	}
 	content, found, err := gh.GetFile(owner, GlobalRepo, GlobalPath)
 	if err != nil {
-		return 0, nil, fmt.Errorf("read %s/%s/%s: %w", owner, GlobalRepo, GlobalPath, err)
+		return "", nil, fmt.Errorf("read %s/%s/%s: %w", owner, GlobalRepo, GlobalPath, err)
 	}
 	if !found {
 		return GlobalNoFunding, nil, nil
