@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: remove-only-identical
+expected_outcome: |
+  Claude lists files with --diff, publishes nothing new, previews a remove command naming only the identical repositories, and waits for confirmation.

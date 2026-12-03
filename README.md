@@ -34,6 +34,18 @@ github-funding list parlr --global templates/FUNDING.yml
 
 GitHub reads `FUNDING.yml` from the repository root, `.github/` and `docs/`: `list` checks all three.
 
+## Agent skill
+
+[`skills/github-funding/SKILL.md`](skills/github-funding/SKILL.md) follows the [Agent Skills](https://agentskills.io) format.
+It walks you through validate → list → apply → remove, and asks before every change.
+
+```sh
+ln -s "$PWD/skills/github-funding" ~/.claude/skills/github-funding   # Claude Code
+ln -s "$PWD/skills/github-funding" ~/.agents/skills/github-funding   # Codex, Mistral Vibe
+```
+
+Its test prompts live in `skills/github-funding/evals/`.
+
 ## Develop
 
 ```sh
