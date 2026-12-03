@@ -206,3 +206,20 @@ func TestScan_reportsFileReadErrors(t *testing.T) {
 		t.Fatal("expected the read error")
 	}
 }
+
+func TestScan_diffShowsWhatTheGlobalFileChanges(t *testing.T) {
+	gh := fakeGitHub{
+		repos: []scan.Repo{{Name: "other"}},
+		files: map[string]string{"other/FUNDING.yml": "github: someone\n"},
+	}
+
+	result, err := scan.Scan(gh, "me", scan.Options{Global: []byte(global)})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "-github: someone\n+github: me\n"; result.Rows[0].Diff.Text != want {
+		t.Fatalf("expected the repository line removed and the global one added:\n%s\nwant:\n%s",
+			result.Rows[0].Diff.Text, want)
+	}
+}

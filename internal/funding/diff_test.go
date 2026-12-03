@@ -7,10 +7,10 @@ import (
 )
 
 func TestDiff(t *testing.T) {
-	global := []byte("github: me\nko_fi: me\ncustom: [https://a]\n")
-	repo := []byte("github: me\npatreon: me\ncustom: [https://a]\n")
+	from := []byte("github: me\nko_fi: me\ncustom: [https://a]\n")
+	to := []byte("github: me\npatreon: me\ncustom: [https://a]\n")
 
-	diff := funding.Diff(global, repo)
+	diff := funding.Diff(from, to)
 
 	want := " github: me\n-ko_fi: me\n+patreon: me\n custom: [https://a]\n"
 	if diff.Text != want {

@@ -68,7 +68,7 @@ func TestList_flagsAfterOwner(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("expected success, got %d: %s", code, errOut)
 	}
-	for _, want := range []string{"⚠️ differs · 2 lines", "    +github: you"} {
+	for _, want := range []string{"⚠️ differs · 2 lines", "    -github: you", "    +github: me"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}

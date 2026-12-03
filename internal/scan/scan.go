@@ -173,7 +173,7 @@ func classifyAll(reference []byte, files []funding.RepoFile, includeForks bool) 
 		rows = append(rows, Row{
 			File:   file,
 			Status: funding.Classify(reference, compared),
-			Diff:   funding.Diff(reference, file.Content),
+			Diff:   funding.Diff(file.Content, reference), // what removing the file changes
 		})
 	}
 	return rows
