@@ -54,3 +54,4 @@ Keep these unless the maintainer changes them:
 
 - This repository uses **SHA-256** object IDs. `actions/checkout` cannot fetch it, so CI checks out with plain `git fetch` (see `.github/workflows/test.yml`).
 - GitHub's code search only covers default branches and indexed repositories: `list` reads files through the contents API instead.
+- `gh api` exits 1 for every HTTP error. `ghcli.ExecGH` adds `--include` and reads the status line, so a 404 is an `*HTTPError`, never matched by its wording. Paginated calls repeat headers per page and skip this.

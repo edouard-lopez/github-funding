@@ -21,7 +21,7 @@ func (f *fakeRunner) run(args ...string) ([]byte, error) {
 	f.calls = append(f.calls, args)
 	path := apiPath(args)
 	if f.missing[path] {
-		return nil, errors.New("gh: Not Found (HTTP 404)")
+		return nil, &ghcli.HTTPError{Status: 404, Err: errors.New("gh: Not Found")}
 	}
 	answer, ok := f.answers[path]
 	if !ok {

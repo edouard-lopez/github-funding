@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"github.com/edouard-lopez/github-funding/internal/scan"
@@ -29,16 +31,25 @@ func New(run Runner) Client {
 	return Client{run: run}
 }
 
-// ExecGH runs the real gh binary.
+// ExecGH runs the real gh binary. Error statuses of single API calls
+// become an *HTTPError; paginated calls repeat headers per page, so
+// they fail with gh's own error.
 func ExecGH(args ...string) ([]byte, error) {
+	paginated := slices.Contains(args, "--paginate")
+	if !paginated {
+		args = slices.Insert(slices.Clone(args), 1, "--include")
+	}
 	var stderr bytes.Buffer
 	cmd := exec.Command("gh", args...)
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("gh %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+		err = fmt.Errorf("gh %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
 	}
-	return out, nil
+	if paginated {
+		return out, err
+	}
+	return decodeResponse(out, err)
 }
 
 // ListRepos lists the repositories an owner owns, private ones included
@@ -137,7 +148,8 @@ func repoEndpoint(owner, repo string) string {
 }
 
 func isNotFound(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "HTTP 404")
+	var httpErr *HTTPError
+	return errors.As(err, &httpErr) && httpErr.Status == http.StatusNotFound
 }
 
 type repoJSON struct {
