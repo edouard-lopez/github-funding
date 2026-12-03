@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/edouard-lopez/github-funding/internal/funding"
+	"github.com/edouard-lopez/github-funding/internal/plan"
 	"github.com/edouard-lopez/github-funding/internal/report"
 	"github.com/edouard-lopez/github-funding/internal/scan"
 )
@@ -16,6 +17,10 @@ import (
 const usage = `usage:
   github-funding validate FILE
   github-funding list OWNER [--global FILE] [--diff] [--forks] [--no-color]
+  github-funding remove OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]
+  github-funding apply OWNER --global FILE [--yes]
+
+remove and apply only preview changes unless --yes is set.
 `
 
 // Exit codes.
@@ -27,9 +32,10 @@ const (
 
 // Env holds what the commands need from the outside world.
 type Env struct {
-	GitHub scan.GitHub
-	Stdout io.Writer
-	Stderr io.Writer
+	GitHub  scan.GitHub
+	Changer plan.Changer
+	Stdout  io.Writer
+	Stderr  io.Writer
 	// Color enables ANSI colors, usually when Stdout is a terminal.
 	Color bool
 }
@@ -60,6 +66,10 @@ func dispatch(args []string, env Env) error {
 		return runValidate(args[1:], env)
 	case "list":
 		return runList(args[1:], env)
+	case "remove":
+		return runRemove(args[1:], env)
+	case "apply":
+		return runApply(args[1:], env)
 	default:
 		return errUsage
 	}
@@ -77,8 +87,7 @@ func runValidate(args []string, env Env) error {
 }
 
 func runList(args []string, env Env) error {
-	flags := flag.NewFlagSet("list", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("list")
 	globalPath := flags.String("global", "", "FUNDING.yml to compare with, instead of the owner's .github one")
 	showDiff := flags.Bool("diff", false, "print a diff under each differing file")
 	includeForks := flags.Bool("forks", false, "compare forks instead of skipping them")
@@ -90,10 +99,8 @@ func runList(args []string, env Env) error {
 	}
 
 	opts := scan.Options{IncludeForks: *includeForks}
-	if *globalPath != "" {
-		if opts.Global, err = readValidFunding(*globalPath); err != nil {
-			return err
-		}
+	if opts.Global, err = readOptionalFunding(*globalPath); err != nil {
+		return err
 	}
 	result, err := scan.Scan(env.GitHub, positional[0], opts)
 	if err != nil {
@@ -101,6 +108,63 @@ func runList(args []string, env Env) error {
 	}
 	report.Render(env.Stdout, result, report.Options{Color: env.Color && !*noColor, ShowDiff: *showDiff})
 	return nil
+}
+
+func runRemove(args []string, env Env) error {
+	flags := newFlagSet("remove")
+	globalPath := flags.String("global", "", "FUNDING.yml to compare with, instead of the owner's .github one")
+	includeForks := flags.Bool("forks", false, "allow removing from forks")
+	all := flags.Bool("all", false, "remove every FUNDING.yml that is not archived or a skipped fork")
+	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
+
+	positional, err := parseInterspersed(flags, args)
+	if err != nil || len(positional) == 0 {
+		return errUsage
+	}
+	opts := scan.Options{IncludeForks: *includeForks}
+	if opts.Global, err = readOptionalFunding(*globalPath); err != nil {
+		return err
+	}
+	result, err := scan.Scan(env.GitHub, positional[0], opts)
+	if err != nil {
+		return err
+	}
+	actions, err := plan.Removals(result, plan.Selection{Repos: positional[1:], All: *all})
+	if err != nil {
+		return err
+	}
+	return plan.Execute(env.Changer, actions, !*yes, env.Stdout)
+}
+
+func runApply(args []string, env Env) error {
+	flags := newFlagSet("apply")
+	globalPath := flags.String("global", "", "FUNDING.yml to publish in the owner's .github repository")
+	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
+
+	positional, err := parseInterspersed(flags, args)
+	if err != nil || len(positional) != 1 || *globalPath == "" {
+		return errUsage
+	}
+	desired, err := readValidFunding(*globalPath)
+	if err != nil {
+		return err
+	}
+	owner := positional[0]
+	state, current, err := scan.ReadGlobal(env.GitHub, owner)
+	if err != nil {
+		return err
+	}
+	actions, err := plan.Apply(owner, state, current, desired)
+	if err != nil {
+		return err
+	}
+	return plan.Execute(env.Changer, actions, !*yes, env.Stdout)
+}
+
+func newFlagSet(name string) *flag.FlagSet {
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	return flags
 }
 
 // parseInterspersed accepts flags before and after positional arguments.
@@ -117,6 +181,14 @@ func parseInterspersed(flags *flag.FlagSet, args []string) ([]string, error) {
 		positional = append(positional, args[0])
 		args = args[1:]
 	}
+}
+
+// readOptionalFunding returns nil when no path is given.
+func readOptionalFunding(path string) ([]byte, error) {
+	if path == "" {
+		return nil, nil
+	}
+	return readValidFunding(path)
 }
 
 func readValidFunding(path string) ([]byte, error) {

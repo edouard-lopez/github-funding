@@ -1,0 +1,187 @@
+// Package plan turns a scan into GitHub changes, previews them,
+// and applies them only when asked.
+package plan
+
+import (
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/edouard-lopez/github-funding/internal/funding"
+	"github.com/edouard-lopez/github-funding/internal/scan"
+)
+
+// Branch is the branch every pull request of this tool uses.
+const Branch = "chore/global-funding-yml"
+
+// ErrNothingSelected means remove got neither repositories nor --all.
+var ErrNothingSelected = errors.New("select repositories to clean, or pass --all")
+
+// Kind is the type of a GitHub change.
+type Kind int
+
+const (
+	CreateRepo    Kind = iota // create the owner's public .github repository
+	ProposeChange             // open a pull request that adds, updates or deletes a file
+)
+
+// Change is a one-file pull request. A nil Content deletes the file.
+type Change struct {
+	Path    string
+	Content []byte
+	Title   string
+	Body    string
+}
+
+// Action is one step of a plan.
+type Action struct {
+	Kind   Kind
+	Owner  string
+	Repo   string
+	Change Change
+}
+
+// Changer performs actions on GitHub.
+type Changer interface {
+	CreatePublicRepo(owner, name string) error
+	ProposeChange(owner, repo string, change Change) (prURL string, err error)
+}
+
+// Selection picks which repository files remove targets.
+type Selection struct {
+	Repos []string
+	All   bool
+}
+
+// Removals plans one pull request per FUNDING.yml to delete.
+// Archived repositories and skipped forks are never targeted.
+func Removals(result scan.Result, selection Selection) ([]Action, error) {
+	if !selection.All && len(selection.Repos) == 0 {
+		return nil, ErrNothingSelected
+	}
+	removable := removableRows(result.Rows)
+	if selection.All {
+		return removalActions(result.Owner, removable), nil
+	}
+	chosen, err := pick(removable, selection.Repos)
+	if err != nil {
+		return nil, err
+	}
+	return removalActions(result.Owner, chosen), nil
+}
+
+func removableRows(rows []scan.Row) []scan.Row {
+	var removable []scan.Row
+	for _, row := range rows {
+		if row.Status == funding.Identical || row.Status == funding.Differs {
+			removable = append(removable, row)
+		}
+	}
+	return removable
+}
+
+func pick(rows []scan.Row, repos []string) ([]scan.Row, error) {
+	var chosen []scan.Row
+	for _, repo := range repos {
+		matched := false
+		for _, row := range rows {
+			if row.File.Repo == repo {
+				chosen = append(chosen, row)
+				matched = true
+			}
+		}
+		if !matched {
+			return nil, fmt.Errorf("%s has no removable FUNDING.yml (absent, archived or fork)", repo)
+		}
+	}
+	return chosen, nil
+}
+
+func removalActions(owner string, rows []scan.Row) []Action {
+	actions := make([]Action, 0, len(rows))
+	for _, row := range rows {
+		actions = append(actions, Action{
+			Kind: ProposeChange, Owner: owner, Repo: row.File.Repo,
+			Change: Change{
+				Path:  row.File.Path,
+				Title: "chore: use the global FUNDING.yml",
+				Body: fmt.Sprintf("Remove `%s` so the global FUNDING.yml from [%s/.github](https://github.com/%s/.github) applies.",
+					row.File.Path, owner, owner),
+			},
+		})
+	}
+	return actions
+}
+
+// Apply plans the changes that make desired the owner's global FUNDING.yml.
+func Apply(owner string, state scan.GlobalState, current, desired []byte) ([]Action, error) {
+	write := Action{
+		Kind: ProposeChange, Owner: owner, Repo: scan.GlobalRepo,
+		Change: Change{
+			Path: scan.GlobalPath, Content: desired,
+			Title: "chore: set the global FUNDING.yml",
+			Body:  "Show a Sponsor button on every repository without its own FUNDING.yml.",
+		},
+	}
+	switch state {
+	case scan.GlobalPrivate:
+		return nil, fmt.Errorf("%s/%s is private, and GitHub ignores a private .github repository: make it public first", owner, scan.GlobalRepo)
+	case scan.GlobalMissing:
+		return []Action{{Kind: CreateRepo, Owner: owner, Repo: scan.GlobalRepo}, write}, nil
+	case scan.GlobalPresent:
+		if funding.Classify(desired, funding.RepoFile{Content: current}) == funding.Identical {
+			return nil, nil
+		}
+	}
+	return []Action{write}, nil
+}
+
+// Execute previews the actions when dryRun is true, and applies them otherwise.
+func Execute(changer Changer, actions []Action, dryRun bool, out io.Writer) error {
+	if len(actions) == 0 {
+		fmt.Fprintln(out, "✔ nothing to do")
+		return nil
+	}
+	for _, action := range actions {
+		if dryRun {
+			fmt.Fprintln(out, "[dry-run] would", describe(action))
+			continue
+		}
+		if err := apply(changer, action, out); err != nil {
+			return fmt.Errorf("%s: %w", describe(action), err)
+		}
+	}
+	if dryRun {
+		fmt.Fprintln(out, "Run again with --yes to apply.")
+	}
+	return nil
+}
+
+func apply(changer Changer, action Action, out io.Writer) error {
+	switch action.Kind {
+	case CreateRepo:
+		if err := changer.CreatePublicRepo(action.Owner, action.Repo); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, "✔ created", action.Owner+"/"+action.Repo)
+	case ProposeChange:
+		url, err := changer.ProposeChange(action.Owner, action.Repo, action.Change)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(out, "✔ opened", url)
+	}
+	return nil
+}
+
+func describe(action Action) string {
+	target := action.Owner + "/" + action.Repo
+	switch {
+	case action.Kind == CreateRepo:
+		return "create public repository " + target
+	case action.Change.Content == nil:
+		return fmt.Sprintf("open PR on %s deleting %s", target, action.Change.Path)
+	default:
+		return fmt.Sprintf("open PR on %s writing %s", target, action.Change.Path)
+	}
+}

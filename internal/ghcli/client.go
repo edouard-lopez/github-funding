@@ -101,8 +101,9 @@ func (c Client) GetFile(owner, repo, path string) ([]byte, bool, error) {
 	return out, true, nil
 }
 
-func (c Client) text(endpoint, jq string) (string, error) {
-	out, err := c.run("api", endpoint, "--jq", jq)
+// text calls a GitHub endpoint and returns the trimmed jq result.
+func (c Client) text(endpoint, jq string, extra ...string) (string, error) {
+	out, err := c.run(append([]string{"api", endpoint, "--jq", jq}, extra...)...)
 	return strings.TrimSpace(string(out)), err
 }
 
