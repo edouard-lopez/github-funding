@@ -24,12 +24,12 @@ go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
 Validate your `FUNDING.yml` against GitHub's documented format
 
 ```sh
-github-funding validate `FUNDING.yml`
+github-funding validate FUNDING.yml
 ```
 
 ### List every `FUNDING.yml` already present
 
- List every `FUNDING.yml` already present for an `<OWNER>` and compare it with the global one
+List every `FUNDING.yml` already present for an `<OWNER>` and compare it with the global one
 
 ```sh
 github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
@@ -44,6 +44,31 @@ Publish given `FUNDING.yml` as the owner's global (preview, then apply)
 github-funding apply <OWNER> --global FUNDING.yml # dry-run
 github-funding apply <OWNER> --global FUNDING.yml --yes
 ```
+
+### Remove redundant `FUNDING.yml`
+
+Open one pull request per repository to delete its own `FUNDING.yml`, so the global one applies (preview, then apply)
+
+```sh
+github-funding remove <OWNER> --all              # dry-run, every removable file
+github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
+```
+
+### Flags
+
+| Command | Flag | Effect |
+| ------- | ---- | ------ |
+| `list`, `remove` | `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml` |
+| `list` | `--diff` | Print a diff under each differing file |
+| `list` | `--forks` | Compare forks instead of skipping them; they keep their 🔀 marker |
+| `list` | `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set) |
+| `remove` | `--all` | Remove every `FUNDING.yml` that is not archived or a skipped fork |
+| `remove` | `--forks` | Allow removing from forks |
+| `apply` | `--global FILE` | **Required.** Publish `FILE` as the owner's `.github/FUNDING.yml` |
+| `remove`, `apply` | `--yes` | Apply the changes; without it, only preview them |
+
+Flags go before or after the arguments, with one or two dashes.
+`github-funding COMMAND -h` prints the same reference.
 
 ## Agent skill
 
@@ -60,7 +85,7 @@ Its test prompts live in `skills/github-funding/evals/`.
 ## Develop
 
 ```sh
-go test ./...
+go test -race ./...
 ```
 
 ## License [MIT](LICENSE)
