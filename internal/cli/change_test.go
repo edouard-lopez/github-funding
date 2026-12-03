@@ -90,7 +90,10 @@ func TestApply_proposesUpdatedGlobal(t *testing.T) {
 }
 
 func TestApply_inSyncDoesNothing(t *testing.T) {
-	code, out, _, changer := runChange(t, withGlobalAndOther(), "apply", "me", "--global", writeFile(t, "github: me\n"), "--yes")
+	global := writeFile(t, "github: me\n")
+
+	code, out, _, changer := runChange(t, withGlobalAndOther(), "apply", "me", "--global", global, "--yes")
+
 	if code != 0 || len(changer.calls) != 0 || !strings.Contains(out, "nothing to do") {
 		t.Fatalf("expected no change, got code=%d calls=%v out=%q", code, changer.calls, out)
 	}

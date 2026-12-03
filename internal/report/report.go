@@ -13,10 +13,10 @@ import (
 
 // ANSI color codes.
 const (
-	Green  = "\x1b[32m"
-	Yellow = "\x1b[33m"
-	Cyan   = "\x1b[36m"
-	Red    = "\x1b[31m"
+	green  = "\x1b[32m"
+	yellow = "\x1b[33m"
+	cyan   = "\x1b[36m"
+	red    = "\x1b[31m"
 	reset  = "\x1b[0m"
 )
 
@@ -32,16 +32,16 @@ type label struct {
 }
 
 var statusLabels = map[funding.Status]label{
-	funding.Identical: {Green, "✔ identical · safe to remove"},
-	funding.Archived:  {Yellow, "📦 archived · skipped"},
-	funding.Fork:      {Cyan, "🔀 fork · skipped (use --forks)"},
+	funding.Identical: {color: green, text: "✔ identical · safe to remove"},
+	funding.Archived:  {color: yellow, text: "📦 archived · skipped"},
+	funding.Fork:      {color: cyan, text: "🔀 fork · skipped (use --forks)"},
 }
 
 var globalLabels = map[scan.GlobalState]label{
-	scan.GlobalPresent:   {Green, "✔ public · FUNDING.yml present"},
-	scan.GlobalMissing:   {Yellow, "➕ missing · apply will create it"},
-	scan.GlobalNoFunding: {Yellow, "📝 no FUNDING.yml · apply will add it"},
-	scan.GlobalPrivate:   {Red, "🔒 private · GitHub ignores it, make it public"},
+	scan.GlobalPresent:   {color: green, text: "✔ public · FUNDING.yml present"},
+	scan.GlobalMissing:   {color: yellow, text: "➕ missing · apply will create it"},
+	scan.GlobalNoFunding: {color: yellow, text: "📝 no FUNDING.yml · apply will add it"},
+	scan.GlobalPrivate:   {color: red, text: "🔒 private · GitHub ignores it, make it public"},
 }
 
 // Render writes the scan result to out.
@@ -71,7 +71,7 @@ func renderRows(out io.Writer, rows []scan.Row, opts Options) {
 func rowLabel(row scan.Row) label {
 	l := statusLabels[row.Status]
 	if row.Status == funding.Differs {
-		l = label{Yellow, fmt.Sprintf("⚠️ differs · %d lines", row.Diff.Changed)}
+		l = label{color: yellow, text: fmt.Sprintf("⚠️ differs · %d lines", row.Diff.Changed)}
 	}
 	if row.File.Fork && row.Status != funding.Fork {
 		l.text = "🔀 fork · " + l.text // few forks have commits that justify donations

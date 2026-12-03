@@ -53,7 +53,8 @@ func (c Client) ProposeChange(owner, repo string, change plan.Change) (string, e
 	if err := c.commitChange(owner, repo, change); err != nil {
 		return "", err
 	}
-	openPR, err := c.text(repoEndpoint(owner, repo)+"/pulls?head="+owner+":"+plan.Branch+"&state=open", ".[0].html_url // empty")
+	openPRs := repoEndpoint(owner, repo) + "/pulls?head=" + owner + ":" + plan.Branch + "&state=open"
+	openPR, err := c.text(openPRs, ".[0].html_url // empty")
 	if err != nil || openPR != "" {
 		return openPR, err
 	}

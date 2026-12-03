@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"sort"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 )
@@ -94,7 +94,7 @@ func validateEntry(key string, values []string) []error {
 		}
 		return nil
 	default:
-		return []error{fmt.Errorf("unknown key %q (known keys: %v)", key, KnownKeys())}
+		return []error{fmt.Errorf("unknown key %q (known keys: %v)", key, knownKeys())}
 	}
 }
 
@@ -118,8 +118,8 @@ func isHTTPURL(value string) bool {
 	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 }
 
-// KnownKeys lists every platform key that FUNDING.yml accepts, sorted.
-func KnownKeys() []string {
+// knownKeys lists every platform key that FUNDING.yml accepts, sorted.
+func knownKeys() []string {
 	keys := make([]string, 0, len(listKeys)+len(singleKeys))
 	for key := range listKeys {
 		keys = append(keys, key)
@@ -127,6 +127,6 @@ func KnownKeys() []string {
 	for key := range singleKeys {
 		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	slices.Sort(keys)
 	return keys
 }

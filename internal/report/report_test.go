@@ -59,10 +59,10 @@ func TestRender_colors(t *testing.T) {
 	out := render(t, report.Options{Color: true})
 
 	for _, want := range []string{
-		report.Green + "✔ identical",
-		report.Yellow + "⚠️ differs",
-		report.Yellow + "📦 archived",
-		report.Cyan + "🔀 fork",
+		"\x1b[32m" + "✔ identical",
+		"\x1b[33m" + "⚠️ differs",
+		"\x1b[33m" + "📦 archived",
+		"\x1b[36m" + "🔀 fork",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing colored %q in:\n%q", want, out)

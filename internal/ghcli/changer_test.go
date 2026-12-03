@@ -73,7 +73,9 @@ func TestProposeChange_writesNewFile(t *testing.T) {
 	runner := proposeRunner()
 	runner.missing["repos/o/r/contents/FUNDING.yml?ref="+plan.Branch] = true
 
-	_, err := ghcli.New(runner.run).ProposeChange("o", "r", plan.Change{Path: "FUNDING.yml", Content: []byte("github: me\n")})
+	change := plan.Change{Path: "FUNDING.yml", Content: []byte("github: me\n")}
+
+	_, err := ghcli.New(runner.run).ProposeChange("o", "r", change)
 
 	if err != nil {
 		t.Fatal(err)
