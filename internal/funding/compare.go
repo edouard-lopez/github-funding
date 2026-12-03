@@ -16,6 +16,11 @@ const (
 	Fork      Status = "fork"      // fork: skipped unless --forks is set
 )
 
+// Removable tells whether remove may delete a file with this status.
+func (s Status) Removable() bool {
+	return s == Identical || s == Differs
+}
+
 // RepoFile is a FUNDING.yml found in a repository.
 type RepoFile struct {
 	Repo     string
@@ -26,21 +31,22 @@ type RepoFile struct {
 }
 
 // Classify compares a repository file with the global FUNDING.yml.
-// Comments, key order, empty keys and scalar-vs-list forms are ignored.
 func Classify(global []byte, repo RepoFile) Status {
 	switch {
 	case repo.Archived:
 		return Archived
 	case repo.Fork:
 		return Fork
-	case sameFunding(global, repo.Content):
+	case Equivalent(global, repo.Content):
 		return Identical
 	default:
 		return Differs
 	}
 }
 
-func sameFunding(a, b []byte) bool {
+// Equivalent tells whether two FUNDING.yml set the same platforms and values.
+// Comments, key order, empty keys and scalar-vs-list forms are ignored.
+func Equivalent(a, b []byte) bool {
 	left, errLeft := normalize(a)
 	right, errRight := normalize(b)
 	return errLeft == nil && errRight == nil && reflect.DeepEqual(left, right)

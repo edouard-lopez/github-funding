@@ -63,3 +63,35 @@ func TestStatus_values(t *testing.T) {
 		}
 	}
 }
+
+func TestEquivalent(t *testing.T) {
+	cases := map[string]struct {
+		other string
+		want  bool
+	}{
+		"same platforms, other formatting": {"custom: [https://example.org/donate]\ngithub: [octocat]\n", true},
+		"different value":                  {"github: someone-else\n", false},
+		"invalid yaml":                     {"github: [unclosed", false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := funding.Equivalent([]byte(global), []byte(tc.other)); got != tc.want {
+				t.Fatalf("expected %v, got %v", tc.want, got)
+			}
+		})
+	}
+}
+
+func TestStatus_Removable(t *testing.T) {
+	cases := map[funding.Status]bool{
+		funding.Identical: true,
+		funding.Differs:   true,
+		funding.Archived:  false,
+		funding.Fork:      false,
+	}
+	for status, want := range cases {
+		if got := status.Removable(); got != want {
+			t.Errorf("%s: expected %v, got %v", status, want, got)
+		}
+	}
+}
