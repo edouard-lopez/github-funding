@@ -16,7 +16,7 @@ const GlobalRepo = ".github"
 const GlobalPath = ".github/FUNDING.yml"
 
 // FundingPaths lists every place GitHub reads a repository's FUNDING.yml.
-var FundingPaths = []string{".github/FUNDING.yml", "FUNDING.yml", "docs/FUNDING.yml"}
+var FundingPaths = []string{GlobalPath, "FUNDING.yml", "docs/FUNDING.yml"}
 
 // ErrNoGlobal means neither the owner nor the caller provided a global file.
 var ErrNoGlobal = errors.New("no global FUNDING.yml: pass one with --global")

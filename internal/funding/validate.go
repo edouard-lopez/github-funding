@@ -12,6 +12,8 @@ import (
 
 const maxListEntries = 4
 
+var errNoPlatform = errors.New("no funding platform set")
+
 // listKeys accept a single value or a list of up to maxListEntries values.
 var listKeys = map[string]bool{"github": true, "custom": true}
 
@@ -30,7 +32,7 @@ func Validate(content []byte) []error {
 		return []error{fmt.Errorf("invalid YAML: %w", err)}
 	}
 	if isEmptyDocument(root) {
-		return []error{errors.New("no funding platform set")}
+		return []error{errNoPlatform}
 	}
 	mapping := root.Content[0]
 	if mapping.Kind != yaml.MappingNode {
@@ -59,7 +61,7 @@ func validateMapping(mapping *yaml.Node) []error {
 		}
 	}
 	if platformsSet == 0 && len(errs) == 0 {
-		errs = append(errs, errors.New("no funding platform set"))
+		errs = append(errs, errNoPlatform)
 	}
 	return errs
 }
