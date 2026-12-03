@@ -7,18 +7,14 @@ import (
 )
 
 // Status tells how a repository's FUNDING.yml relates to the global one.
-type Status int
+type Status string
 
 const (
-	Identical Status = iota // same platforms and values: safe to remove
-	Differs                 // other platforms or values: review before removing
-	Archived                // read-only repository: skipped
-	Fork                    // fork: skipped unless --forks is set
+	Identical Status = "identical" // same platforms and values: safe to remove
+	Differs   Status = "differs"   // other platforms or values: review before removing
+	Archived  Status = "archived"  // read-only repository: skipped
+	Fork      Status = "fork"      // fork: skipped unless --forks is set
 )
-
-func (s Status) String() string {
-	return [...]string{"identical", "differs", "archived", "fork"}[s]
-}
 
 // RepoFile is a FUNDING.yml found in a repository.
 type RepoFile struct {

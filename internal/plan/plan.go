@@ -18,11 +18,11 @@ const Branch = "chore/global-funding-yml"
 var ErrNothingSelected = errors.New("select repositories to clean, or pass --all")
 
 // Kind is the type of a GitHub change.
-type Kind int
+type Kind string
 
 const (
-	CreateRepo    Kind = iota // create the owner's public .github repository
-	ProposeChange             // open a pull request that adds, updates or deletes a file
+	CreateRepo    Kind = "create repository" // create the owner's public .github repository
+	ProposeChange Kind = "propose change"    // open a pull request that adds, updates or deletes a file
 )
 
 // Change is a one-file pull request. A nil Content deletes the file.
