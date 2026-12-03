@@ -30,17 +30,25 @@ func (f *fakeRunner) run(args ...string) ([]byte, error) {
 	return []byte(answer), nil
 }
 
+// apiPath returns "PATH" for a GET call and "METHOD PATH" otherwise.
 func apiPath(args []string) string {
-	for i, arg := range args {
-		if arg == "api" {
-			for _, next := range args[i+1:] {
-				if !strings.HasPrefix(next, "-") && !strings.Contains(next, ":") && !strings.HasPrefix(next, ".") {
-					return next
-				}
-			}
+	method, path := "GET", ""
+	for i := 1; i < len(args); i++ {
+		switch arg := args[i]; {
+		case arg == "-X":
+			method = args[i+1]
+			i++
+		case arg == "-H" || arg == "-f" || arg == "-F" || arg == "--jq":
+			i++
+		case strings.HasPrefix(arg, "-"):
+		default:
+			path = arg
 		}
 	}
-	return ""
+	if method == "GET" {
+		return path
+	}
+	return method + " " + path
 }
 
 const repoLines = `{"name":"a","archived":false,"fork":false,"private":false}

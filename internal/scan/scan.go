@@ -75,7 +75,7 @@ type Result struct {
 
 // Scan lists every FUNDING.yml of the owner and classifies each one.
 func Scan(gh GitHub, owner string, opts Options) (Result, error) {
-	state, ownerGlobal, err := readGlobal(gh, owner)
+	state, ownerGlobal, err := ReadGlobal(gh, owner)
 	if err != nil {
 		return Result{}, err
 	}
@@ -98,7 +98,8 @@ func Scan(gh GitHub, owner string, opts Options) (Result, error) {
 	}, nil
 }
 
-func readGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
+// ReadGlobal reads the state and FUNDING.yml of the owner's .github repository.
+func ReadGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
 	repo, found, err := gh.GetRepo(owner, GlobalRepo)
 	if err != nil {
 		return 0, nil, fmt.Errorf("read %s/%s: %w", owner, GlobalRepo, err)

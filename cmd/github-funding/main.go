@@ -9,11 +9,13 @@ import (
 )
 
 func main() {
+	client := ghcli.New(ghcli.ExecGH)
 	os.Exit(cli.Run(os.Args[1:], cli.Env{
-		GitHub: ghcli.New(ghcli.ExecGH),
-		Stdout: os.Stdout,
-		Stderr: os.Stderr,
-		Color:  isTerminal(os.Stdout) && os.Getenv("NO_COLOR") == "",
+		GitHub:  client,
+		Changer: client,
+		Stdout:  os.Stdout,
+		Stderr:  os.Stderr,
+		Color:   isTerminal(os.Stdout) && os.Getenv("NO_COLOR") == "",
 	}))
 }
 
