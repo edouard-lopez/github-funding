@@ -16,22 +16,27 @@ import (
 	"github.com/edouard-lopez/github-funding/internal/scan"
 )
 
-// synopses lists each command's arguments, in the order usage shows them.
-var synopses = []struct{ command, args string }{
-	{"validate", "FILE"},
-	{"list", "OWNER [--global FILE] [--diff] [--forks] [--no-color]"},
-	{"remove", "OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]"},
-	{"apply", "OWNER --global FILE [--yes]"},
-	{"version", ""},
+// synopses lists each command's arguments and description in usage order.
+var synopses = []struct {
+	command     string
+	args        string
+	description string
+}{
+	{"validate", "FILE", "Validate a FUNDING.yml file against GitHub's documented format."},
+	{"list", "OWNER [--global FILE] [--diff] [--forks] [--no-color]", "List an owner's FUNDING.yml files and compare them with the global file."},
+	{"remove", "OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]", "Open pull requests to remove selected repositories' redundant FUNDING.yml files."},
+	{"apply", "OWNER --global FILE [--yes]", "Publish a FUNDING.yml as the owner's global file."},
+	{"version", "", "Print the github-funding version."},
+	{"help", "", "Show command usage and flag help."},
 }
 
 var usage = func() string {
 	var text strings.Builder
-	text.WriteString("usage:\n")
+	text.WriteString("Remove and apply only preview changes unless --yes is set.\n\n")
+	text.WriteString("Usage:\n")
 	for _, s := range synopses {
-		fmt.Fprintln(&text, "  "+synopsis(s.command))
+		fmt.Fprintf(&text, "  %s\n    %s\n\n", synopsis(s.command), s.description)
 	}
-	text.WriteString("\nremove and apply only preview changes unless --yes is set.\n")
 	text.WriteString("Run 'github-funding COMMAND -h' for the flags of a command.\n")
 	return text.String()
 }()
@@ -39,18 +44,24 @@ var usage = func() string {
 func synopsis(command string) string {
 	for _, s := range synopses {
 		if s.command == command {
-			return strings.TrimSpace("github-funding " + command + " " + s.args)
+			return strings.TrimSpace(command + " " + s.args)
 		}
 	}
-	return "github-funding " + command
+	return command
 }
 
 // commandHelp documents a command and every flag of its flag set.
 func commandHelp(flags *flag.FlagSet) string {
 	var text strings.Builder
-	fmt.Fprintf(&text, "usage:\n  %s\n", synopsis(flags.Name()))
+	for _, s := range synopses {
+		if s.command == flags.Name() {
+			fmt.Fprintf(&text, "%s\n\n", s.description)
+			break
+		}
+	}
+	fmt.Fprintf(&text, "Usage:\n  %s\n", synopsis(flags.Name()))
 	if hasFlags(flags) {
-		text.WriteString("\nflags:\n")
+		text.WriteString("\nFlags:\n")
 		flags.SetOutput(&text)
 		flags.PrintDefaults()
 	}
