@@ -94,14 +94,14 @@ func TestList_rejectsInvalidGlobal(t *testing.T) {
 
 func TestList_withoutOwnerShowsUsage(t *testing.T) {
 	code, _, errOut := run(t, fakeGitHub{}, "list")
-	if code != 2 || !strings.Contains(errOut, "usage") {
+	if code != 2 || !strings.Contains(errOut, "Usage:") {
 		t.Fatalf("expected usage, got code=%d err=%q", code, errOut)
 	}
 }
 
 func TestUnknownCommandShowsUsage(t *testing.T) {
 	code, _, errOut := run(t, nil, "frobnicate")
-	if code != 2 || !strings.Contains(errOut, "usage") {
+	if code != 2 || !strings.Contains(errOut, "Usage:") {
 		t.Fatalf("expected usage, got code=%d err=%q", code, errOut)
 	}
 }
@@ -123,7 +123,7 @@ func TestList_reportsGitHubErrors(t *testing.T) {
 func TestHelpGoesToStdoutAndSucceeds(t *testing.T) {
 	for _, args := range [][]string{{"help"}, {"-h"}, {"--help"}, {"list", "-h"}, {"apply", "--help"}} {
 		code, out, errOut := run(t, nil, args...)
-		if code != 0 || !strings.Contains(out, "usage:") || errOut != "" {
+		if code != 0 || !strings.Contains(out, "Usage:") || errOut != "" {
 			t.Errorf("%v: expected usage on stdout with code 0, got code=%d out=%q err=%q", args, code, out, errOut)
 		}
 	}
@@ -131,7 +131,7 @@ func TestHelpGoesToStdoutAndSucceeds(t *testing.T) {
 
 func TestUsageErrorSaysWhatIsWrong(t *testing.T) {
 	code, _, errOut := run(t, fakeGitHub{}, "list", "me", "--bogus")
-	if code != 2 || !strings.Contains(errOut, "-bogus") || !strings.Contains(errOut, "usage:") {
+	if code != 2 || !strings.Contains(errOut, "-bogus") || !strings.Contains(errOut, "Usage:") {
 		t.Fatalf("expected the bad flag and usage, got code=%d err=%q", code, errOut)
 	}
 }
@@ -145,10 +145,10 @@ func TestVersion(t *testing.T) {
 
 func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 	cases := map[string][]string{
-		"validate": {"github-funding validate FILE"},
-		"list":     {"github-funding list OWNER", "-diff", "print a diff under each differing file", "-no-color"},
-		"remove":   {"github-funding remove OWNER", "-all", "-yes", "allow removing from forks"},
-		"apply":    {"github-funding apply OWNER", "-global", "-yes"},
+		"validate": {"Validate a FUNDING.yml file", "Usage:\n  validate FILE"},
+		"list":     {"List an owner's FUNDING.yml files", "Usage:\n  list OWNER", "Flags:", "-diff", "print a diff under each differing file", "-no-color"},
+		"remove":   {"Open pull requests to remove selected repositories", "Usage:\n  remove OWNER", "Flags:", "-all", "-yes", "allow removing from forks"},
+		"apply":    {"Publish a FUNDING.yml as the owner's global file", "Usage:\n  apply OWNER", "Flags:", "-global", "-yes"},
 	}
 	for command, wants := range cases {
 		code, out, _ := run(t, nil, command, "-h")
@@ -162,7 +162,18 @@ func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 
 func TestUsagePointsToCommandHelp(t *testing.T) {
 	_, out, _ := run(t, nil, "help")
-	if !strings.Contains(out, "github-funding COMMAND -h") {
-		t.Fatalf("expected a hint to per-command help in:\n%s", out)
+	for _, want := range []string{
+		"Usage:\n  validate FILE\n    Validate a FUNDING.yml file",
+		"  list OWNER",
+		"List an owner's FUNDING.yml files",
+		"Open pull requests to remove selected repositories",
+		"Publish a FUNDING.yml as the owner's global file",
+		"Print the github-funding version",
+		"Show command usage and flag help",
+		"github-funding COMMAND -h",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expected help to contain %q:\n%s", want, out)
+		}
 	}
 }

@@ -9,6 +9,21 @@ This tool finds those per-repository files, so you can remove the redundant ones
 You provide your own `FUNDING.yml`: the tool ships no default, so it never publishes someone else's accounts.
 See GitHub's [FUNDING.yml format][funding].
 
+* [Install](#install)
+* [Agent skill](#agent-skill)
+* [CLI Usage](#cli-usage)
+  * [validate](#validate)
+  * [list](#list)
+    * [`list` flags](#list-flags)
+  * [apply](#apply)
+    * [`apply` flags](#apply-flags)
+  * [remove](#remove)
+    * [`remove` flags](#remove-flags)
+  * [version](#version)
+  * [help](#help)
+* [Contributing](#contributing)
+* [License MIT](#license-mit)
+
 ## Install
 
 Requires Go and an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
@@ -16,59 +31,6 @@ Requires Go and an authenticated [`gh`](https://cli.github.com/) (`gh auth login
 ```sh
 go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
 ```
-
-## Usage
-
-### Check your `FUNDING.yml`
-
-Validate your `FUNDING.yml` against GitHub's documented format
-
-```sh
-github-funding validate FUNDING.yml
-```
-
-### List every `FUNDING.yml` already present
-
-List every `FUNDING.yml` already present for an `<OWNER>` and compare it with the global one
-
-```sh
-github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
-github-funding list <OWNER> --global FUNDING.yml --diff # compares with your file
-```
-
-### Publish your new `FUNDING.yml`
-
-Publish given `FUNDING.yml` as the owner's global (preview, then apply)
-
-```sh
-github-funding apply <OWNER> --global FUNDING.yml # dry-run
-github-funding apply <OWNER> --global FUNDING.yml --yes
-```
-
-### Remove redundant `FUNDING.yml`
-
-Open one pull request per repository to delete its own `FUNDING.yml`, so the global one applies (preview, then apply)
-
-```sh
-github-funding remove <OWNER> --all              # dry-run, every removable file
-github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
-```
-
-### Flags
-
-| Command | Flag | Effect |
-| ------- | ---- | ------ |
-| `list`, `remove` | `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml` |
-| `list` | `--diff` | Print a diff under each differing file |
-| `list` | `--forks` | Compare forks instead of skipping them; they keep their 🔀 marker |
-| `list` | `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set) |
-| `remove` | `--all` | Remove every `FUNDING.yml` that is not archived or a skipped fork |
-| `remove` | `--forks` | Allow removing from forks |
-| `apply` | `--global FILE` | **Required.** Publish `FILE` as the owner's `.github/FUNDING.yml` |
-| `remove`, `apply` | `--yes` | Apply the changes; without it, only preview them |
-
-Flags go before or after the arguments, with one or two dashes.
-`github-funding COMMAND -h` prints the same reference.
 
 ## Agent skill
 
@@ -82,11 +44,87 @@ ln -s "$PWD/skills/github-funding" ~/.agents/skills/github-funding   # Codex, Mi
 
 Its test prompts live in `skills/github-funding/evals/`.
 
-## Develop
+## CLI Usage
+
+```
+github-funding <COMMAND> [OPTIONS]
+```
+
+### validate
+
+> Validate your `FUNDING.yml` against GitHub's documented format
 
 ```sh
-go test -race ./...
+github-funding validate FUNDING.yml
 ```
+
+### list
+
+> List every `FUNDING.yml` already present for an `<OWNER>` and compare it with the global one
+
+```sh
+github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
+github-funding list <OWNER> --global FUNDING.yml --diff # compares with your file
+```
+
+#### `list` flags
+
+| flag | description |
+| ---- | ----------- |
+| `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
+| `--diff` | Print a diff under each differing file. |
+| `--forks` | Compare forks instead of skipping them; they keep their 🔀 marker. |
+| `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
+
+### apply
+
+> Publish given `FUNDING.yml` as the owner's global (preview, then apply)
+
+```sh
+github-funding apply <OWNER> --global FUNDING.yml # dry-run
+github-funding apply <OWNER> --global FUNDING.yml --yes
+```
+
+#### `apply` flags
+
+| flag | description |
+| ---- | ----------- |
+| `--global FILE` | **Required.** Publish `FILE` as the owner's `.github/FUNDING.yml`. |
+| `--yes` | Apply the changes; without it, this command only previews them. |
+
+### remove
+
+> Open one pull request per repository to delete its own `FUNDING.yml`, so the global one applies (preview, then apply)
+
+```sh
+github-funding remove <OWNER> --all              # dry-run, every removable file
+github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
+```
+
+#### `remove` flags
+
+| flag | description |
+| ---- | ----------- |
+| `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
+| `--all` | Remove every `FUNDING.yml` that is not archived or a skipped fork. |
+| `--forks` | Allow removing from forks. |
+| `--yes` | Apply the changes; without it, this command only previews them. |
+
+### version
+
+```sh
+github-funding version
+```
+
+### help
+
+> Print the command synopses and descriptions. Alias `help`, `-h`, and `--help`.
+
+Use `github-funding COMMAND -h` to print usage, description, and flags for `validate`, `list`, `apply`, or `remove`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this project.
 
 ## License [MIT](LICENSE)
 
