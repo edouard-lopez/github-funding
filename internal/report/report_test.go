@@ -17,7 +17,7 @@ func sample() scan.Result {
 		Rows: []scan.Row{
 			{File: funding.RepoFile{Repo: "same", Path: ".github/FUNDING.yml"}, Status: funding.Identical},
 			{File: funding.RepoFile{Repo: "other", Path: "FUNDING.yml"}, Status: funding.Differs,
-				Diff: funding.LineDiff{Text: "-github: me\n+github: you\n", Changed: 2}},
+				Diff: funding.LineDiff{Text: "-github: you\n+github: me\n", Changed: 2}},
 			{File: funding.RepoFile{Repo: "old", Path: ".github/FUNDING.yml"}, Status: funding.Archived},
 			{File: funding.RepoFile{Repo: "copy", Path: ".github/FUNDING.yml"}, Status: funding.Fork},
 		},
@@ -50,7 +50,7 @@ func TestRender_plain(t *testing.T) {
 	if strings.Contains(out, "\x1b[") {
 		t.Errorf("plain output must not contain ANSI colors:\n%s", out)
 	}
-	if strings.Contains(out, "+github: you") {
+	if strings.Contains(out, "+github: me") {
 		t.Errorf("diff must be hidden without ShowDiff:\n%s", out)
 	}
 }
@@ -73,7 +73,7 @@ func TestRender_colors(t *testing.T) {
 func TestRender_showDiff(t *testing.T) {
 	out := render(t, report.Options{ShowDiff: true})
 
-	if !strings.Contains(out, "    +github: you") {
+	if !strings.Contains(out, "    +github: me") {
 		t.Errorf("expected indented diff in:\n%s", out)
 	}
 }

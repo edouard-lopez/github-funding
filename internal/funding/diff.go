@@ -3,16 +3,16 @@ package funding
 import "strings"
 
 // LineDiff is a line-by-line comparison of two files.
-// Text prefixes each line with " " (kept), "-" (only in the first file)
-// or "+" (only in the second file).
+// Text prefixes each line with " " (kept), "-" (removed: only in from)
+// or "+" (added: only in to).
 type LineDiff struct {
 	Text    string
 	Changed int
 }
 
-// Diff compares the global file with a repository file, line by line.
-func Diff(global, repo []byte) LineDiff {
-	left, right := splitLines(global), splitLines(repo)
+// Diff lists, line by line, the changes that turn from into to.
+func Diff(from, to []byte) LineDiff {
+	left, right := splitLines(from), splitLines(to)
 	lengths := commonSubsequenceLengths(left, right)
 
 	var out strings.Builder
