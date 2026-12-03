@@ -106,6 +106,23 @@ func TestScan_globalStates(t *testing.T) {
 	}
 }
 
+func TestGlobalState_values(t *testing.T) {
+	cases := []struct {
+		got  scan.GlobalState
+		want scan.GlobalState
+	}{
+		{scan.GlobalMissing, "missing"},
+		{scan.GlobalPrivate, "private"},
+		{scan.GlobalNoFunding, "no FUNDING.yml"},
+		{scan.GlobalPresent, "present"},
+	}
+	for _, tc := range cases {
+		if tc.got != tc.want {
+			t.Errorf("expected %q, got %q", tc.want, tc.got)
+		}
+	}
+}
+
 func TestScan_withoutAnyGlobalFileFails(t *testing.T) {
 	_, err := scan.Scan(fakeGitHub{}, "me", scan.Options{})
 	if !errors.Is(err, scan.ErrNoGlobal) {
