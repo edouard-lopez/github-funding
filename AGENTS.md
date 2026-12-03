@@ -1,0 +1,56 @@
+# AGENTS.md
+
+Go CLI and agent skill that manage `FUNDING.yml` (GitHub Sponsor button) across GitHub owners.
+GitHub applies the `FUNDING.yml` of an owner's public `.github` repository to every repository without its own file.
+The tool publishes that global file and removes redundant per-repository copies.
+
+## Layout
+
+| Path | Role |
+| ---- | ---- |
+| `cmd/github-funding` | `main`: wires real `gh` and stdout into `internal/cli` |
+| `internal/cli` | argument parsing and commands: `validate`, `list`, `apply`, `remove` |
+| `internal/funding` | pure logic: `Validate`, `Classify`, `Diff` |
+| `internal/scan` | finds FUNDING.yml of an owner through the `scan.GitHub` interface |
+| `internal/plan` | pure planner: turns a scan into actions, previews or applies them via `plan.Changer` |
+| `internal/report` | renders a scan as a table with colored icons |
+| `internal/ghcli` | implements `scan.GitHub` and `plan.Changer` by running `gh api` |
+| `skills/github-funding` | portable `SKILL.md` (Agent Skills format) and its eval cases |
+
+## Commands
+
+```sh
+gofmt -l .        # must print nothing
+go vet ./...
+go test ./...
+```
+
+CI runs the same three checks on every pull request.
+
+## Conventions
+
+- Work test-first: write a failing test, watch it fail, then make it pass. Commit at green.
+- Keep `funding` and `plan` free of I/O. Tests replace GitHub with fakes of `scan.GitHub`, `plan.Changer` or the `ghcli.Runner`; no test calls GitHub.
+- Reach GitHub only through `gh`, so the CLI reuses the user's `gh auth login` and never handles tokens.
+- Follow clean code: small functions, intention-revealing names, comments only for the why.
+- Use Conventional Commits (`feat(scope): …`, `fix: …`, `ci: …`).
+- When an AI agent writes a commit or PR, credit it with a `Co-Authored-By:` trailer. Never link to the agent's conversation or session: it can expose private data.
+
+## Product decisions
+
+Keep these unless the maintainer changes them:
+
+- **No default FUNDING.yml.** The user always provides their own; never ship or suggest someone's accounts.
+- **Dry-run by default.** `apply` and `remove` only preview; `--yes` changes GitHub. The skill asks for confirmation before any `--yes`.
+- **Pull requests, not direct commits.** Every change opens one PR per repository, ready for review (not draft), on branch `chore/global-funding-yml`.
+- **Apply before remove,** so no repository loses its Sponsor button in between.
+- **Search all three locations** GitHub reads: repository root, `.github/` and `docs/`.
+- **Archived repositories are never changed.** Forks are skipped unless `--forks` is passed.
+- **A private `.github` repository stops `apply`.** GitHub ignores it; the user decides whether to make it public.
+- **Icons:** green ✔ identical (safe to remove), yellow ⚠️ differs, yellow 📦 archived, cyan 🔀 fork.
+- The validator follows GitHub's documented keys and rejects the obsolete `lfx_crowdfunding`.
+
+## Gotchas
+
+- This repository uses **SHA-256** object IDs. `actions/checkout` cannot fetch it, so CI checks out with plain `git fetch` (see `.github/workflows/test.yml`).
+- GitHub's code search only covers default branches and indexed repositories: `list` reads files through the contents API instead.
