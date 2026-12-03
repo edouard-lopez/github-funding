@@ -40,16 +40,22 @@ func (c Client) createRepoEndpoint(owner string) (string, error) {
 
 // ProposeChange opens a ready-for-review pull request that writes
 // change.Content to change.Path, or deletes it when Content is nil.
+// It reuses the branch and the open pull request of an earlier change,
+// so several files of one repository, or a re-run, share one PR.
 func (c Client) ProposeChange(owner, repo string, change plan.Change) (string, error) {
 	base, err := c.text(repoEndpoint(owner, repo), ".default_branch")
 	if err != nil {
 		return "", err
 	}
-	if err := c.createBranch(owner, repo, base); err != nil {
+	if err := c.ensureBranch(owner, repo, base); err != nil {
 		return "", err
 	}
 	if err := c.commitChange(owner, repo, change); err != nil {
 		return "", err
+	}
+	openPR, err := c.text(repoEndpoint(owner, repo)+"/pulls?head="+owner+":"+plan.Branch+"&state=open", ".[0].html_url // empty")
+	if err != nil || openPR != "" {
+		return openPR, err
 	}
 	return c.text(repoEndpoint(owner, repo)+"/pulls", ".html_url",
 		"-X", "POST",
@@ -60,7 +66,11 @@ func (c Client) ProposeChange(owner, repo string, change plan.Change) (string, e
 		"-F", "draft=false")
 }
 
-func (c Client) createBranch(owner, repo, base string) error {
+func (c Client) ensureBranch(owner, repo, base string) error {
+	_, err := c.text(repoEndpoint(owner, repo)+"/git/ref/heads/"+plan.Branch, ".object.sha")
+	if !isNotFound(err) {
+		return err
+	}
 	sha, err := c.text(repoEndpoint(owner, repo)+"/git/ref/heads/"+base, ".object.sha")
 	if err != nil {
 		return err

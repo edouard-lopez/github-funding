@@ -25,8 +25,15 @@ func callTo(t *testing.T, calls [][]string, key string) []string {
 	return nil
 }
 
+const (
+	branchRef = "repos/o/r/git/ref/heads/" + plan.Branch
+	openPRs   = "repos/o/r/pulls?head=o:" + plan.Branch + "&state=open"
+)
+
+// proposeRunner answers as GitHub does for a repository without the branch nor the PR.
 func proposeRunner() *fakeRunner {
-	return &fakeRunner{answers: map[string]string{
+	return &fakeRunner{missing: map[string]bool{branchRef: true}, answers: map[string]string{
+		openPRs:                        "\n",
 		"repos/o/r":                    "main\n",
 		"repos/o/r/git/ref/heads/main": "base-sha\n",
 		"POST repos/o/r/git/refs":      "{}",
@@ -64,7 +71,7 @@ func TestProposeChange_deletesFileThroughAReadyPR(t *testing.T) {
 
 func TestProposeChange_writesNewFile(t *testing.T) {
 	runner := proposeRunner()
-	runner.missing = map[string]bool{"repos/o/r/contents/FUNDING.yml?ref=" + plan.Branch: true}
+	runner.missing["repos/o/r/contents/FUNDING.yml?ref="+plan.Branch] = true
 
 	_, err := ghcli.New(runner.run).ProposeChange("o", "r", plan.Change{Path: "FUNDING.yml", Content: []byte("github: me\n")})
 
@@ -117,4 +124,26 @@ func TestCreatePublicRepo_refusesAnotherUser(t *testing.T) {
 	if err := ghcli.New(runner.run).CreatePublicRepo("bob", ".github"); err == nil {
 		t.Fatal("expected an error when creating a repository for another user")
 	}
+}
+
+func TestProposeChange_reusesExistingBranchAndPR(t *testing.T) {
+	runner := proposeRunner()
+	runner.missing = nil
+	runner.answers[branchRef] = "branch-sha\n"
+	runner.answers[openPRs] = "https://github.com/o/r/pull/3\n"
+
+	url, err := ghcli.New(runner.run).ProposeChange("o", "r", plan.Change{Path: "FUNDING.yml"})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if url != "https://github.com/o/r/pull/3" {
+		t.Fatalf("expected the existing PR, got %q", url)
+	}
+	for _, call := range runner.calls {
+		if path := apiPath(call); path == "POST repos/o/r/git/refs" || path == "POST repos/o/r/pulls" {
+			t.Errorf("must not recreate the branch or the PR: %v", call)
+		}
+	}
+	callTo(t, runner.calls, "DELETE repos/o/r/contents/FUNDING.yml")
 }
