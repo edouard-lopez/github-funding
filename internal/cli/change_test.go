@@ -95,3 +95,13 @@ func TestApply_inSyncDoesNothing(t *testing.T) {
 		t.Fatalf("expected no change, got code=%d calls=%v out=%q", code, changer.calls, out)
 	}
 }
+
+func TestRemove_globalFlagReplacesMissingOwnerFile(t *testing.T) {
+	gh := fakeGitHub{files: map[string]string{"other/FUNDING.yml": "github: you\n"}}
+
+	code, out, errOut, _ := runChange(t, gh, "remove", "me", "--all", "--global", writeFile(t, "github: you\n"))
+
+	if code != 0 || !strings.Contains(out, "would open PR on me/other deleting FUNDING.yml") {
+		t.Fatalf("expected a removal preview, got code=%d out=%q err=%q", code, out, errOut)
+	}
+}
