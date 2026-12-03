@@ -10,14 +10,13 @@ import (
 func TestValidate_acceptsPureFishTemplate(t *testing.T) {
 	content := `
 github: edouard-lopez
-patreon: pure_fish
+patreon: edouard_lopez
 open_collective: edouard-lopez
 ko_fi:
 tidelift:
 community_bridge:
 liberapay: edouard-lopez
 issuehunt:
-lfx_crowdfunding:
 polar:
 buy_me_a_coffee: edouard_lopez
 thanks_dev:
@@ -36,6 +35,7 @@ func TestValidate_rejects(t *testing.T) {
 		"invalid yaml":         {"github: [unclosed", "invalid YAML"},
 		"not a mapping":        {"- github", "must be a mapping"},
 		"unknown key":          {"gihub: me", `unknown key "gihub"`},
+		"obsolete lfx key":     {"github: me\nlfx_crowdfunding: x", `unknown key "lfx_crowdfunding"`},
 		"too many github":      {"github: [a, b, c, d, e]", `"github" accepts at most 4`},
 		"too many custom":      {"custom: [https://a, https://b, https://c, https://d, https://e]", `"custom" accepts at most 4`},
 		"list on single key":   {"patreon: [a, b]", `"patreon" accepts a single value`},

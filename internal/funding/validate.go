@@ -15,12 +15,11 @@ const maxListEntries = 4
 // listKeys accept a single value or a list of up to maxListEntries values.
 var listKeys = map[string]bool{"github": true, "custom": true}
 
-// singleKeys accept exactly one value.
-// lfx_crowdfunding is kept because GitHub's own template still ships it.
+// singleKeys accept exactly one value, as GitHub documents them.
 var singleKeys = map[string]bool{
 	"patreon": true, "open_collective": true, "ko_fi": true, "tidelift": true,
 	"community_bridge": true, "liberapay": true, "issuehunt": true,
-	"lfx_crowdfunding": true, "polar": true, "buy_me_a_coffee": true, "thanks_dev": true,
+	"polar": true, "buy_me_a_coffee": true, "thanks_dev": true,
 }
 
 // Validate returns every problem found in a FUNDING.yml content.
