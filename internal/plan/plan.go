@@ -73,7 +73,7 @@ func Removals(result scan.Result, selection Selection) ([]Action, error) {
 func removableRows(rows []scan.Row) []scan.Row {
 	var removable []scan.Row
 	for _, row := range rows {
-		if row.Status == funding.Identical || row.Status == funding.Differs {
+		if row.Status.Removable() {
 			removable = append(removable, row)
 		}
 	}
@@ -129,7 +129,7 @@ func Apply(owner string, state scan.GlobalState, current, desired []byte) ([]Act
 	case scan.GlobalMissing:
 		return []Action{{Kind: CreateRepo, Owner: owner, Repo: scan.GlobalRepo}, write}, nil
 	case scan.GlobalPresent:
-		if funding.Classify(desired, funding.RepoFile{Content: current}) == funding.Identical {
+		if funding.Equivalent(desired, current) {
 			return nil, nil
 		}
 	}
