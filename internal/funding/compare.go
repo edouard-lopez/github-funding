@@ -1,7 +1,8 @@
 package funding
 
 import (
-	"reflect"
+	"maps"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 )
@@ -49,7 +50,7 @@ func Classify(global []byte, repo RepoFile) Status {
 func Equivalent(a, b []byte) bool {
 	left, errLeft := normalize(a)
 	right, errRight := normalize(b)
-	return errLeft == nil && errRight == nil && reflect.DeepEqual(left, right)
+	return errLeft == nil && errRight == nil && maps.EqualFunc(left, right, slices.Equal[[]string])
 }
 
 // normalize maps each non-empty platform to its list of values.

@@ -125,7 +125,10 @@ func Apply(owner string, state scan.GlobalState, current, desired []byte) ([]Act
 	}
 	switch state {
 	case scan.GlobalPrivate:
-		return nil, fmt.Errorf("%s/%s is private, and GitHub ignores a private .github repository: make it public first", owner, scan.GlobalRepo)
+		return nil, fmt.Errorf(
+			"%s/%s is private, and GitHub ignores a private .github repository: make it public first",
+			owner, scan.GlobalRepo,
+		)
 	case scan.GlobalMissing:
 		return []Action{{Kind: CreateRepo, Owner: owner, Repo: scan.GlobalRepo}, write}, nil
 	case scan.GlobalPresent:

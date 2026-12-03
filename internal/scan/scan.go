@@ -17,8 +17,8 @@ const GlobalRepo = ".github"
 // GlobalPath is where GitHub reads the default FUNDING.yml in GlobalRepo.
 const GlobalPath = ".github/FUNDING.yml"
 
-// FundingPaths lists every place GitHub reads a repository's FUNDING.yml.
-var FundingPaths = []string{GlobalPath, "FUNDING.yml", "docs/FUNDING.yml"}
+// fundingPaths lists every place GitHub reads a repository's FUNDING.yml.
+var fundingPaths = []string{GlobalPath, "FUNDING.yml", "docs/FUNDING.yml"}
 
 // ErrNoGlobal means neither the owner nor the caller provided a global file.
 var ErrNoGlobal = errors.New("no global FUNDING.yml: pass one with --global")
@@ -150,7 +150,7 @@ func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
 
 func fundingFilesOf(gh GitHub, owner string, repo Repo) ([]funding.RepoFile, error) {
 	var files []funding.RepoFile
-	for _, path := range FundingPaths {
+	for _, path := range fundingPaths {
 		content, found, err := gh.GetFile(owner, repo.Name, path)
 		if err != nil {
 			return nil, fmt.Errorf("read %s/%s/%s: %w", owner, repo.Name, path, err)
