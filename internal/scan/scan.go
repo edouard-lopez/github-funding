@@ -168,12 +168,11 @@ func fundingFilesOf(gh GitHub, owner string, repo Repo) ([]funding.RepoFile, err
 func classifyAll(reference []byte, files []funding.RepoFile, includeForks bool) []Row {
 	rows := make([]Row, 0, len(files))
 	for _, file := range files {
-		if includeForks {
-			file.Fork = false
-		}
+		compared := file
+		compared.Fork = file.Fork && !includeForks // an included fork is compared like any repository
 		rows = append(rows, Row{
 			File:   file,
-			Status: funding.Classify(reference, file),
+			Status: funding.Classify(reference, compared),
 			Diff:   funding.Diff(reference, file.Content),
 		})
 	}

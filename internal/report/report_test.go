@@ -94,3 +94,16 @@ func TestRender_globalStates(t *testing.T) {
 		}
 	}
 }
+
+func TestRender_comparedForkKeepsItsMarker(t *testing.T) {
+	var out bytes.Buffer
+	result := scan.Result{Owner: "me", Global: scan.GlobalPresent, Rows: []scan.Row{
+		{File: funding.RepoFile{Repo: "copy", Path: "FUNDING.yml", Fork: true}, Status: funding.Identical},
+	}}
+
+	report.Render(&out, result, report.Options{})
+
+	if !strings.Contains(out.String(), "🔀 fork · ✔ identical · safe to remove") {
+		t.Fatalf("expected the fork marker on a compared fork:\n%s", out.String())
+	}
+}

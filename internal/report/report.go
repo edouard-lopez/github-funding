@@ -69,10 +69,14 @@ func renderRows(out io.Writer, rows []scan.Row, opts Options) {
 }
 
 func rowLabel(row scan.Row) label {
+	l := statusLabels[row.Status]
 	if row.Status == funding.Differs {
-		return label{Yellow, fmt.Sprintf("⚠️ differs · %d lines", row.Diff.Changed)}
+		l = label{Yellow, fmt.Sprintf("⚠️ differs · %d lines", row.Diff.Changed)}
 	}
-	return statusLabels[row.Status]
+	if row.File.Fork && row.Status != funding.Fork {
+		l.text = "🔀 fork · " + l.text // few forks have commits that justify donations
+	}
+	return l
 }
 
 func paint(l label, opts Options) string {

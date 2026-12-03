@@ -86,6 +86,9 @@ func TestScan_includeForksClassifiesForkContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertStatuses(t, result.Rows, map[string]funding.Status{"copy/.github/FUNDING.yml": funding.Identical})
+	if !result.Rows[0].File.Fork {
+		t.Error("a compared fork must stay identifiable as a fork")
+	}
 }
 
 func TestScan_globalStates(t *testing.T) {

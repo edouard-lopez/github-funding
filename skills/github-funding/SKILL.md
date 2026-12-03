@@ -62,7 +62,7 @@ Show the output to the user as is. The icons mean:
 | ✔ | identical to the global file: safe to remove |
 | ⚠️ | differs: the diff shows what the repository would lose |
 | 📦 | archived repository: read-only, always skipped |
-| 🔀 | fork: skipped unless the user asks to include forks (`--forks`) |
+| 🔀 | fork: skipped unless the user asks to include forks (`--forks`); an included fork keeps the 🔀 prefix, since few forks have commits that justify donations |
 
 The first lines show the state of the owner's `.github` repository:
 
