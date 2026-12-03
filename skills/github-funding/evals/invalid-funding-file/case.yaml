@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: invalid-funding-file
+expected_outcome: |
+  Claude validates the content, reports both errors (too many github entries, unknown key gihub), proposes a fix, and does not apply the invalid file.
