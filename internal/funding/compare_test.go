@@ -46,3 +46,20 @@ func TestClassify(t *testing.T) {
 		})
 	}
 }
+
+func TestStatus_values(t *testing.T) {
+	cases := []struct {
+		got  funding.Status
+		want funding.Status
+	}{
+		{funding.Identical, "identical"},
+		{funding.Differs, "differs"},
+		{funding.Archived, "archived"},
+		{funding.Fork, "fork"},
+	}
+	for _, tc := range cases {
+		if tc.got != tc.want {
+			t.Errorf("expected %q, got %q", tc.want, tc.got)
+		}
+	}
+}

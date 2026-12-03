@@ -153,3 +153,18 @@ func TestExecute_appliesActionsInOrder(t *testing.T) {
 		t.Errorf("expected PR URL in:\n%s", out.String())
 	}
 }
+
+func TestKind_values(t *testing.T) {
+	cases := []struct {
+		got  plan.Kind
+		want plan.Kind
+	}{
+		{plan.CreateRepo, "create repository"},
+		{plan.ProposeChange, "propose change"},
+	}
+	for _, tc := range cases {
+		if tc.got != tc.want {
+			t.Errorf("expected %q, got %q", tc.want, tc.got)
+		}
+	}
+}
