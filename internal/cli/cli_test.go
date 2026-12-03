@@ -1,0 +1,121 @@
+package cli_test
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/edouard-lopez/github-funding/internal/cli"
+	"github.com/edouard-lopez/github-funding/internal/scan"
+)
+
+type fakeGitHub struct{ files map[string]string }
+
+func (fakeGitHub) ListRepos(string) ([]scan.Repo, error) {
+	return []scan.Repo{{Name: ".github"}, {Name: "other"}}, nil
+}
+
+func (fakeGitHub) GetRepo(_, name string) (scan.Repo, bool, error) {
+	return scan.Repo{Name: name}, true, nil
+}
+
+func (f fakeGitHub) GetFile(_, repo, path string) ([]byte, bool, error) {
+	content, ok := f.files[repo+"/"+path]
+	return []byte(content), ok, nil
+}
+
+func run(t *testing.T, gh scan.GitHub, args ...string) (int, string, string) {
+	t.Helper()
+	var stdout, stderr bytes.Buffer
+	code := cli.Run(args, cli.Env{GitHub: gh, Stdout: &stdout, Stderr: &stderr})
+	return code, stdout.String(), stderr.String()
+}
+
+func writeFile(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "FUNDING.yml")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestValidate_validFile(t *testing.T) {
+	code, out, _ := run(t, nil, "validate", writeFile(t, "github: me\n"))
+	if code != 0 || !strings.Contains(out, "✔ valid") {
+		t.Fatalf("expected success, got code=%d out=%q", code, out)
+	}
+}
+
+func TestValidate_invalidFileListsErrors(t *testing.T) {
+	code, _, errOut := run(t, nil, "validate", writeFile(t, "gihub: me\n"))
+	if code != 1 || !strings.Contains(errOut, `unknown key "gihub"`) {
+		t.Fatalf("expected failure, got code=%d err=%q", code, errOut)
+	}
+}
+
+func TestList_flagsAfterOwner(t *testing.T) {
+	gh := fakeGitHub{files: map[string]string{
+		".github/.github/FUNDING.yml": "github: me\n",
+		"other/FUNDING.yml":           "github: you\n",
+	}}
+
+	code, out, errOut := run(t, gh, "list", "me", "--diff", "--no-color")
+
+	if code != 0 {
+		t.Fatalf("expected success, got %d: %s", code, errOut)
+	}
+	for _, want := range []string{"⚠️ differs · 2 lines", "    +github: you"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+}
+
+func TestList_globalFlagOverridesOwnerFile(t *testing.T) {
+	gh := fakeGitHub{files: map[string]string{"other/FUNDING.yml": "github: you\n"}}
+
+	code, out, errOut := run(t, gh, "list", "me", "--global", writeFile(t, "github: you\n"), "--no-color")
+
+	if code != 0 || !strings.Contains(out, "✔ identical") {
+		t.Fatalf("expected identical, got code=%d out=%s err=%s", code, out, errOut)
+	}
+}
+
+func TestList_rejectsInvalidGlobal(t *testing.T) {
+	code, _, errOut := run(t, fakeGitHub{}, "list", "me", "--global", writeFile(t, "gihub: me\n"))
+	if code != 1 || !strings.Contains(errOut, "unknown key") {
+		t.Fatalf("expected invalid global error, got code=%d err=%q", code, errOut)
+	}
+}
+
+func TestList_withoutOwnerShowsUsage(t *testing.T) {
+	code, _, errOut := run(t, fakeGitHub{}, "list")
+	if code != 2 || !strings.Contains(errOut, "usage") {
+		t.Fatalf("expected usage, got code=%d err=%q", code, errOut)
+	}
+}
+
+func TestUnknownCommandShowsUsage(t *testing.T) {
+	code, _, errOut := run(t, nil, "frobnicate")
+	if code != 2 || !strings.Contains(errOut, "usage") {
+		t.Fatalf("expected usage, got code=%d err=%q", code, errOut)
+	}
+}
+
+type failingGitHub struct{ fakeGitHub }
+
+func (failingGitHub) ListRepos(string) ([]scan.Repo, error) {
+	return nil, errors.New("boom")
+}
+
+func TestList_reportsGitHubErrors(t *testing.T) {
+	gh := failingGitHub{fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": "github: me\n"}}}
+	code, _, errOut := run(t, gh, "list", "me")
+	if code != 1 || !strings.Contains(errOut, "boom") {
+		t.Fatalf("expected error, got code=%d err=%q", code, errOut)
+	}
+}

@@ -1,0 +1,134 @@
+// Package ghcli reads GitHub through the `gh` command line tool,
+// so the CLI reuses the user's existing `gh auth login`.
+package ghcli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os/exec"
+	"strings"
+
+	"github.com/edouard-lopez/github-funding/internal/scan"
+)
+
+const repoFields = "{name, archived, fork, private}"
+
+// Runner runs `gh` with the given arguments and returns its stdout.
+type Runner func(args ...string) ([]byte, error)
+
+// Client implements scan.GitHub on top of a Runner.
+type Client struct {
+	run Runner
+}
+
+// New returns a Client that uses run to call gh.
+func New(run Runner) Client {
+	return Client{run: run}
+}
+
+// ExecGH runs the real gh binary.
+func ExecGH(args ...string) ([]byte, error) {
+	var stderr bytes.Buffer
+	cmd := exec.Command("gh", args...)
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("gh %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+	}
+	return out, nil
+}
+
+// ListRepos lists the repositories an owner owns, private ones included
+// when the token can see them.
+func (c Client) ListRepos(owner string) ([]scan.Repo, error) {
+	endpoint, err := c.reposEndpoint(owner)
+	if err != nil {
+		return nil, err
+	}
+	out, err := c.run("api", "--paginate", endpoint, "--jq", ".[] | "+repoFields)
+	if err != nil {
+		return nil, err
+	}
+	return decodeRepos(out)
+}
+
+func (c Client) reposEndpoint(owner string) (string, error) {
+	kind, err := c.text("users/"+owner, ".type")
+	if err != nil {
+		return "", err
+	}
+	if kind == "Organization" {
+		return "orgs/" + owner + "/repos?type=all&per_page=100", nil
+	}
+	login, err := c.text("user", ".login")
+	if err != nil {
+		return "", err
+	}
+	if strings.EqualFold(login, owner) {
+		return "user/repos?affiliation=owner&visibility=all&per_page=100", nil
+	}
+	return "users/" + owner + "/repos?per_page=100", nil
+}
+
+// GetRepo reads one repository. found is false when it does not exist.
+func (c Client) GetRepo(owner, name string) (scan.Repo, bool, error) {
+	out, err := c.run("api", "repos/"+owner+"/"+name, "--jq", repoFields)
+	if isNotFound(err) {
+		return scan.Repo{}, false, nil
+	}
+	if err != nil {
+		return scan.Repo{}, false, err
+	}
+	repos, err := decodeRepos(out)
+	if err != nil || len(repos) != 1 {
+		return scan.Repo{}, false, fmt.Errorf("unexpected answer for %s/%s: %q", owner, name, out)
+	}
+	return repos[0], true, nil
+}
+
+// GetFile reads a file from the default branch. found is false when it does not exist.
+func (c Client) GetFile(owner, repo, path string) ([]byte, bool, error) {
+	out, err := c.run("api", "-H", "Accept: application/vnd.github.raw", "repos/"+owner+"/"+repo+"/contents/"+path)
+	if isNotFound(err) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return out, true, nil
+}
+
+func (c Client) text(endpoint, jq string) (string, error) {
+	out, err := c.run("api", endpoint, "--jq", jq)
+	return strings.TrimSpace(string(out)), err
+}
+
+func isNotFound(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "HTTP 404")
+}
+
+type repoJSON struct {
+	Name     string `json:"name"`
+	Archived bool   `json:"archived"`
+	Fork     bool   `json:"fork"`
+	Private  bool   `json:"private"`
+}
+
+func decodeRepos(out []byte) ([]scan.Repo, error) {
+	decoder := json.NewDecoder(bytes.NewReader(out))
+	var repos []scan.Repo
+	for {
+		var r repoJSON
+		err := decoder.Decode(&r)
+		if errors.Is(err, io.EOF) {
+			return repos, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("decode repositories: %w", err)
+		}
+		repos = append(repos, scan.Repo{Name: r.Name, Archived: r.Archived, Fork: r.Fork, Private: r.Private})
+	}
+}
