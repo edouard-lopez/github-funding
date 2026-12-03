@@ -67,6 +67,9 @@ github-funding list <OWNER> --diff                      # compares with <OWNER>/
 github-funding list <OWNER> --global FUNDING.yml --diff # compares with your file
 ```
 
+A spinner shows the time elapsed while the scan runs, then `⏱ listed in 1m10s` follows the report.
+Both go to stderr, the spinner only in a terminal, so piping the report stays clean.
+
 #### `list` flags
 
 | flag | description |
