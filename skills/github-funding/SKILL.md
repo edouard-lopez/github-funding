@@ -29,7 +29,7 @@ Creating a `.github` repository in an organization needs owner rights on it.
 ## 2. Collect the owners
 
 Ask which GitHub users or organizations to handle, if the user did not say.
-Accept URLs like `https://github.com/parlr` and keep only the owner name.
+Accept URLs like `https://github.com/acme-org` and keep only the owner name.
 Handle owners one at a time, and finish one before starting the next.
 
 ## 3. Get a valid global FUNDING.yml

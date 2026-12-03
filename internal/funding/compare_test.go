@@ -7,7 +7,7 @@ import (
 )
 
 const global = `
-github: edouard-lopez # comment
+github: octocat # comment
 ko_fi:
 custom: ['https://example.org/donate']
 `
@@ -18,7 +18,7 @@ func TestClassify(t *testing.T) {
 		want funding.Status
 	}{
 		"same content, other comments and empty keys": {
-			funding.RepoFile{Content: []byte("custom: [https://example.org/donate]\ngithub: [edouard-lopez]\n")},
+			funding.RepoFile{Content: []byte("custom: [https://example.org/donate]\ngithub: [octocat]\n")},
 			funding.Identical,
 		},
 		"different value": {

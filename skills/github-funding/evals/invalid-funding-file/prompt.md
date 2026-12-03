@@ -5,4 +5,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-Use this FUNDING.yml for pure-fish: github: [a, b, c, d, e] and gihub: me
+Use this FUNDING.yml for acme-org: github: [a, b, c, d, e] and gihub: me

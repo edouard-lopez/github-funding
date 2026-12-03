@@ -6,6 +6,9 @@ GitHub reads a default `FUNDING.yml` from the owner's public `.github` repositor
 It applies to every repository that has no `FUNDING.yml` of its own.
 This tool finds those per-repository files, so you can remove the redundant ones.
 
+You bring your own `FUNDING.yml`: the tool ships no default, so it never publishes someone else's accounts.
+See GitHub's [FUNDING.yml format](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+
 ## Install
 
 Requires Go and an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
@@ -17,12 +20,16 @@ go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
 ## Usage
 
 ```sh
-# Check a FUNDING.yml against GitHub's documented format
-github-funding validate templates/FUNDING.yml
+# Check your FUNDING.yml against GitHub's documented format
+github-funding validate FUNDING.yml
 
 # List every FUNDING.yml of an owner and compare it with the global one
-github-funding list edouard-lopez --diff
-github-funding list parlr --global templates/FUNDING.yml
+github-funding list OWNER --diff                      # compares with OWNER/.github
+github-funding list OWNER --global FUNDING.yml --diff # compares with your file
+
+# Publish your file as the owner's global FUNDING.yml (preview, then apply)
+github-funding apply OWNER --global FUNDING.yml
+github-funding apply OWNER --global FUNDING.yml --yes
 ```
 
 | Icon | Meaning |
