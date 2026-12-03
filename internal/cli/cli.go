@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/plan"
@@ -19,6 +20,7 @@ const usage = `usage:
   github-funding list OWNER [--global FILE] [--diff] [--forks] [--no-color]
   github-funding remove OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]
   github-funding apply OWNER --global FILE [--yes]
+  github-funding version
 
 remove and apply only preview changes unless --yes is set.
 `
@@ -40,7 +42,10 @@ type Env struct {
 	Color bool
 }
 
-var errUsage = errors.New("invalid usage")
+var (
+	errUsage = errors.New("invalid usage")
+	errHelp  = errors.New("help requested")
+)
 
 // Run executes the command in args and returns the process exit code.
 func Run(args []string, env Env) int {
@@ -48,7 +53,13 @@ func Run(args []string, env Env) int {
 	switch {
 	case err == nil:
 		return exitOK
+	case errors.Is(err, errHelp):
+		fmt.Fprint(env.Stdout, usage)
+		return exitOK
 	case errors.Is(err, errUsage):
+		if err != errUsage {
+			fmt.Fprintln(env.Stderr, "error:", err)
+		}
 		fmt.Fprint(env.Stderr, usage)
 		return exitUsage
 	default:
@@ -62,6 +73,11 @@ func dispatch(args []string, env Env) error {
 		return errUsage
 	}
 	switch args[0] {
+	case "help", "-h", "--help":
+		return errHelp
+	case "version":
+		fmt.Fprintln(env.Stdout, "github-funding", version())
+		return nil
 	case "validate":
 		return runValidate(args[1:], env)
 	case "list":
@@ -92,8 +108,11 @@ func runList(args []string, env Env) error {
 	showDiff := flags.Bool("diff", false, "print a diff under each differing file")
 	noColor := flags.Bool("no-color", false, "disable colors")
 
-	positional, err := parseInterspersed(flags, args)
-	if err != nil || len(positional) != 1 {
+	positional, err := parseArgs(flags, args)
+	if err != nil {
+		return err
+	}
+	if len(positional) != 1 {
 		return errUsage
 	}
 	result, err := scanOpts.scan(env.GitHub, positional[0])
@@ -110,8 +129,11 @@ func runRemove(args []string, env Env) error {
 	all := flags.Bool("all", false, "remove every FUNDING.yml that is not archived or a skipped fork")
 	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
 
-	positional, err := parseInterspersed(flags, args)
-	if err != nil || len(positional) == 0 {
+	positional, err := parseArgs(flags, args)
+	if err != nil {
+		return err
+	}
+	if len(positional) == 0 {
 		return errUsage
 	}
 	result, err := scanOpts.scan(env.GitHub, positional[0])
@@ -130,8 +152,11 @@ func runApply(args []string, env Env) error {
 	globalPath := flags.String("global", "", "FUNDING.yml to publish in the owner's .github repository")
 	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
 
-	positional, err := parseInterspersed(flags, args)
-	if err != nil || len(positional) != 1 || *globalPath == "" {
+	positional, err := parseArgs(flags, args)
+	if err != nil {
+		return err
+	}
+	if len(positional) != 1 || *globalPath == "" {
 		return errUsage
 	}
 	desired, err := readValidFunding(*globalPath)
@@ -187,6 +212,20 @@ func newFlagSet(name string) *flag.FlagSet {
 	return flags
 }
 
+// parseArgs parses flags and returns the positional arguments,
+// or errHelp, or a usage error naming the bad flag.
+func parseArgs(flags *flag.FlagSet, args []string) ([]string, error) {
+	positional, err := parseInterspersed(flags, args)
+	switch {
+	case errors.Is(err, flag.ErrHelp):
+		return nil, errHelp
+	case err != nil:
+		return nil, fmt.Errorf("%w: %v", errUsage, err)
+	default:
+		return positional, nil
+	}
+}
+
 // parseInterspersed accepts flags before and after positional arguments.
 func parseInterspersed(flags *flag.FlagSet, args []string) ([]string, error) {
 	var positional []string
@@ -201,6 +240,14 @@ func parseInterspersed(flags *flag.FlagSet, args []string) ([]string, error) {
 		positional = append(positional, args[0])
 		args = args[1:]
 	}
+}
+
+// version is the module version for `go install`ed binaries, "(devel)" otherwise.
+func version() string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
 }
 
 // readOptionalFunding returns nil when no path is given.
