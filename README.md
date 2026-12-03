@@ -75,7 +75,7 @@ Both go to stderr, the spinner only in a terminal, so piping the report stays cl
 | flag | description |
 | ---- | ----------- |
 | `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
-| `--diff` | Print a diff under each differing file. |
+| `--diff` | Print a diff under each differing file: red `-` lines the repository loses, green `+` lines the global file brings. |
 | `--forks` | Compare forks instead of skipping them; they keep their 🔀 marker. |
 | `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
 
