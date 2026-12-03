@@ -88,21 +88,15 @@ func runValidate(args []string, env Env) error {
 
 func runList(args []string, env Env) error {
 	flags := newFlagSet("list")
-	globalPath := flags.String("global", "", "FUNDING.yml to compare with, instead of the owner's .github one")
+	scanOpts := addScanFlags(flags, "compare forks instead of skipping them")
 	showDiff := flags.Bool("diff", false, "print a diff under each differing file")
-	includeForks := flags.Bool("forks", false, "compare forks instead of skipping them")
 	noColor := flags.Bool("no-color", false, "disable colors")
 
 	positional, err := parseInterspersed(flags, args)
 	if err != nil || len(positional) != 1 {
 		return errUsage
 	}
-
-	opts := scan.Options{IncludeForks: *includeForks}
-	if opts.Global, err = readOptionalFunding(*globalPath); err != nil {
-		return err
-	}
-	result, err := scan.Scan(env.GitHub, positional[0], opts)
+	result, err := scanOpts.scan(env.GitHub, positional[0])
 	if err != nil {
 		return err
 	}
@@ -112,8 +106,7 @@ func runList(args []string, env Env) error {
 
 func runRemove(args []string, env Env) error {
 	flags := newFlagSet("remove")
-	globalPath := flags.String("global", "", "FUNDING.yml to compare with, instead of the owner's .github one")
-	includeForks := flags.Bool("forks", false, "allow removing from forks")
+	scanOpts := addScanFlags(flags, "allow removing from forks")
 	all := flags.Bool("all", false, "remove every FUNDING.yml that is not archived or a skipped fork")
 	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
 
@@ -121,11 +114,7 @@ func runRemove(args []string, env Env) error {
 	if err != nil || len(positional) == 0 {
 		return errUsage
 	}
-	opts := scan.Options{IncludeForks: *includeForks}
-	if opts.Global, err = readOptionalFunding(*globalPath); err != nil {
-		return err
-	}
-	result, err := scan.Scan(env.GitHub, positional[0], opts)
+	result, err := scanOpts.scan(env.GitHub, positional[0])
 	if err != nil {
 		return err
 	}
@@ -168,6 +157,28 @@ func carryOut(actions []plan.Action, yes bool, env Env) error {
 		return nil
 	}
 	return plan.Run(env.Changer, actions, env.Stdout)
+}
+
+// scanFlags holds the flags list and remove share to tune a scan.
+type scanFlags struct {
+	globalPath   *string
+	includeForks *bool
+}
+
+func addScanFlags(flags *flag.FlagSet, forksUsage string) scanFlags {
+	return scanFlags{
+		globalPath:   flags.String("global", "", "FUNDING.yml to compare with, instead of the owner's .github one"),
+		includeForks: flags.Bool("forks", false, forksUsage),
+	}
+}
+
+// scan reads the --global file, if any, then scans the owner.
+func (f scanFlags) scan(gh scan.GitHub, owner string) (scan.Result, error) {
+	global, err := readOptionalFunding(*f.globalPath)
+	if err != nil {
+		return scan.Result{}, err
+	}
+	return scan.Scan(gh, owner, scan.Options{Global: global, IncludeForks: *f.includeForks})
 }
 
 func newFlagSet(name string) *flag.FlagSet {
