@@ -177,3 +177,29 @@ func TestUsagePointsToCommandHelp(t *testing.T) {
 		}
 	}
 }
+
+func TestList_reportsTimeSpentOnStderr(t *testing.T) {
+	gh := fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": "github: me\n"}}
+
+	code, out, errOut := run(t, gh, "list", "me")
+
+	if code != 0 || !strings.Contains(errOut, "⏱ listed in ") || strings.Contains(out, "⏱") {
+		t.Fatalf("expected the time spent on stderr only, got code=%d out=%q err=%q", code, out, errOut)
+	}
+}
+
+func TestList_spinnerOnlyWithProgress(t *testing.T) {
+	gh := fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": "github: me\n"}}
+	for progress, want := range map[bool]bool{true: true, false: false} {
+		var stdout, stderr bytes.Buffer
+
+		cli.Run([]string{"list", "me"}, cli.Env{GitHub: gh, Stdout: &stdout, Stderr: &stderr, Progress: progress})
+
+		if got := strings.Contains(stderr.String(), "⠋ Scanning me"); got != want {
+			t.Errorf("progress=%v: expected spinner=%v in stderr %q", progress, want, stderr.String())
+		}
+		if strings.Contains(stdout.String(), "⠋") {
+			t.Errorf("the spinner must never reach stdout: %q", stdout.String())
+		}
+	}
+}

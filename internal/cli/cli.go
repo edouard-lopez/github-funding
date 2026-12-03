@@ -9,11 +9,13 @@ import (
 	"os"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/plan"
 	"github.com/edouard-lopez/github-funding/internal/report"
 	"github.com/edouard-lopez/github-funding/internal/scan"
+	"github.com/edouard-lopez/github-funding/internal/spinner"
 )
 
 // synopses lists each command's arguments and description in usage order.
@@ -89,6 +91,8 @@ type Env struct {
 	Stderr  io.Writer
 	// Color enables ANSI colors, usually when Stdout is a terminal.
 	Color bool
+	// Progress shows a spinner on Stderr, usually when Stderr is a terminal.
+	Progress bool
 }
 
 var errUsage = errors.New("invalid usage")
@@ -171,12 +175,25 @@ func runList(args []string, env Env) error {
 	if len(positional) != 1 {
 		return errUsage
 	}
-	result, err := scanOpts.scan(env.GitHub, positional[0])
+	owner := positional[0]
+	start := time.Now()
+	stopSpinner := env.startSpinner("Scanning " + owner)
+	result, err := scanOpts.scan(env.GitHub, owner)
+	stopSpinner()
 	if err != nil {
 		return err
 	}
 	report.Render(env.Stdout, result, report.Options{Color: env.Color && !*noColor, ShowDiff: *showDiff})
+	fmt.Fprintln(env.Stderr, "⏱ listed in", spinner.Elapsed(time.Since(start)))
 	return nil
+}
+
+// startSpinner animates message on Stderr when Progress is on.
+func (env Env) startSpinner(message string) (stop func()) {
+	if !env.Progress {
+		return func() {}
+	}
+	return spinner.Start(env.Stderr, message)
 }
 
 func runRemove(args []string, env Env) error {
