@@ -119,3 +119,26 @@ func TestList_reportsGitHubErrors(t *testing.T) {
 		t.Fatalf("expected error, got code=%d err=%q", code, errOut)
 	}
 }
+
+func TestHelpGoesToStdoutAndSucceeds(t *testing.T) {
+	for _, args := range [][]string{{"help"}, {"-h"}, {"--help"}, {"list", "-h"}, {"apply", "--help"}} {
+		code, out, errOut := run(t, nil, args...)
+		if code != 0 || !strings.Contains(out, "usage:") || errOut != "" {
+			t.Errorf("%v: expected usage on stdout with code 0, got code=%d out=%q err=%q", args, code, out, errOut)
+		}
+	}
+}
+
+func TestUsageErrorSaysWhatIsWrong(t *testing.T) {
+	code, _, errOut := run(t, fakeGitHub{}, "list", "me", "--bogus")
+	if code != 2 || !strings.Contains(errOut, "-bogus") || !strings.Contains(errOut, "usage:") {
+		t.Fatalf("expected the bad flag and usage, got code=%d err=%q", code, errOut)
+	}
+}
+
+func TestVersion(t *testing.T) {
+	code, out, _ := run(t, nil, "version")
+	if code != 0 || !strings.HasPrefix(out, "github-funding ") {
+		t.Fatalf("expected a version line, got code=%d out=%q", code, out)
+	}
+}
