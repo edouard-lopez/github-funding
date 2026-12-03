@@ -7,20 +7,20 @@ import (
 	"github.com/edouard-lopez/github-funding/internal/funding"
 )
 
-func TestValidate_acceptsPureFishTemplate(t *testing.T) {
+func TestValidate_acceptsEveryKnownPlatform(t *testing.T) {
 	content := `
-github: edouard-lopez
-patreon: edouard_lopez
-open_collective: edouard-lopez
+github: [octocat, hubot]
+patreon: octocat
+open_collective: octocat
 ko_fi:
 tidelift:
 community_bridge:
-liberapay: edouard-lopez
+liberapay: octocat
 issuehunt:
 polar:
-buy_me_a_coffee: edouard_lopez
+buy_me_a_coffee: octocat
 thanks_dev:
-custom: ['https://www.paypal.com/donate/?hosted_button_id=ZE6L56CLPB2PS']
+custom: ['https://example.org/donate']
 `
 	if errs := funding.Validate([]byte(content)); len(errs) != 0 {
 		t.Fatalf("expected no error, got %v", errs)
