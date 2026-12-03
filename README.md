@@ -1,13 +1,13 @@
 # github-funding
 
-Show a **Sponsor** button on every repository of a GitHub user or organization with a single `FUNDING.yml`.
+> Show a **Sponsor** button on every repository of a GitHub user or organization with a single `FUNDING.yml`.
 
 GitHub reads a default `FUNDING.yml` from the owner's public `.github` repository.
 It applies to every repository that has no `FUNDING.yml` of its own.
 This tool finds those per-repository files, so you can remove the redundant ones.
 
-You bring your own `FUNDING.yml`: the tool ships no default, so it never publishes someone else's accounts.
-See GitHub's [FUNDING.yml format](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+You provide your own `FUNDING.yml`: the tool ships no default, so it never publishes someone else's accounts.
+See GitHub's [FUNDING.yml format][funding].
 
 ## Install
 
@@ -19,27 +19,31 @@ go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
 
 ## Usage
 
+### Check your `FUNDING.yml`
+
+Validate your `FUNDING.yml` against GitHub's documented format
+
 ```sh
-# Check your FUNDING.yml against GitHub's documented format
-github-funding validate FUNDING.yml
-
-# List every FUNDING.yml of an owner and compare it with the global one
-github-funding list OWNER --diff                      # compares with OWNER/.github
-github-funding list OWNER --global FUNDING.yml --diff # compares with your file
-
-# Publish your file as the owner's global FUNDING.yml (preview, then apply)
-github-funding apply OWNER --global FUNDING.yml
-github-funding apply OWNER --global FUNDING.yml --yes
+github-funding validate `FUNDING.yml`
 ```
 
-| Icon | Meaning |
-| ---- | ------- |
-| ✔ | identical to the global file: safe to remove |
-| ⚠️ | differs from the global file: review the diff |
-| 📦 | archived repository: skipped |
-| 🔀 | fork: skipped unless `--forks` |
+### List every `FUNDING.yml` already present
 
-GitHub reads `FUNDING.yml` from the repository root, `.github/` and `docs/`: `list` checks all three.
+ List every `FUNDING.yml` already present for an `<OWNER>` and compare it with the global one
+
+```sh
+github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
+github-funding list <OWNER> --global FUNDING.yml --diff # compares with your file
+```
+
+### Publish your new `FUNDING.yml`
+
+Publish given `FUNDING.yml` as the owner's global (preview, then apply)
+
+```sh
+github-funding apply <OWNER> --global FUNDING.yml # dry-run
+github-funding apply <OWNER> --global FUNDING.yml --yes
+```
 
 ## Agent skill
 
@@ -58,3 +62,7 @@ Its test prompts live in `skills/github-funding/evals/`.
 ```sh
 go test ./...
 ```
+
+## License [MIT](LICENSE)
+
+[funding]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
