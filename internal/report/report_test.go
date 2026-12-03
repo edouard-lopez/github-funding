@@ -17,7 +17,7 @@ func sample() scan.Result {
 		Rows: []scan.Row{
 			{File: funding.RepoFile{Repo: "same", Path: ".github/FUNDING.yml"}, Status: funding.Identical},
 			{File: funding.RepoFile{Repo: "other", Path: "FUNDING.yml"}, Status: funding.Differs,
-				Diff: funding.LineDiff{Text: "-github: you\n+github: me\n", Changed: 2}},
+				Diff: funding.LineDiff{Text: " custom: [https://a]\n-github: you\n+github: me\n", Changed: 2}},
 			{File: funding.RepoFile{Repo: "old", Path: ".github/FUNDING.yml"}, Status: funding.Archived},
 			{File: funding.RepoFile{Repo: "copy", Path: ".github/FUNDING.yml"}, Status: funding.Fork},
 		},
@@ -105,5 +105,27 @@ func TestRender_comparedForkKeepsItsMarker(t *testing.T) {
 
 	if !strings.Contains(out.String(), "🔀 fork · ✔ identical · safe to remove") {
 		t.Fatalf("expected the fork marker on a compared fork:\n%s", out.String())
+	}
+}
+
+func TestRender_colorsTheDiff(t *testing.T) {
+	out := render(t, report.Options{ShowDiff: true, Color: true})
+
+	for _, want := range []string{
+		"    custom: [https://a]\n",         // kept: plain
+		"    \x1b[31m-github: you\x1b[0m\n", // lost by the repository: red
+		"    \x1b[32m+github: me\x1b[0m\n",  // brought by the global file: green
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%q", want, out)
+		}
+	}
+}
+
+func TestRender_plainDiffHasNoEscapeCodes(t *testing.T) {
+	out := render(t, report.Options{ShowDiff: true})
+
+	if !strings.Contains(out, "    -github: you\n    +github: me\n") || strings.Contains(out, "\x1b[") {
+		t.Errorf("expected an uncolored diff in:\n%q", out)
 	}
 }

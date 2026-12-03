@@ -60,7 +60,7 @@ Show the output to the user as is. The icons mean:
 | Icon | Meaning |
 | ---- | ------- |
 | ✔ | identical to the global file: safe to remove |
-| ⚠️ | differs: the diff shows what the repository would lose |
+| ⚠️ | differs: in the diff, `-` lines are what the repository would lose, `+` lines what the global file brings |
 | 📦 | archived repository: read-only, always skipped |
 | 🔀 | fork: skipped unless the user asks to include forks (`--forks`); an included fork keeps the 🔀 prefix, since few forks have commits that justify donations |
 
@@ -99,7 +99,7 @@ Ask which files to remove, and offer these choices:
 - a list of repositories the user picks,
 - none.
 
-For ⚠️ files, point at what the diff shows will be lost, such as a project-specific Open Collective.
+For ⚠️ files, point at the `-` lines: what will be lost, such as a project-specific Open Collective.
 
 Preview, confirm, then apply:
 

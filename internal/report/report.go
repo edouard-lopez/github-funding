@@ -62,7 +62,7 @@ func renderRows(out io.Writer, rows []scan.Row, opts Options) {
 		fmt.Fprintf(table, "%s\t%s\t%s\n", row.File.Repo, row.File.Path, paint(rowLabel(row), opts))
 		if opts.ShowDiff && row.Status == funding.Differs {
 			table.Flush()
-			fmt.Fprint(out, indent(row.Diff.Text, "    "))
+			renderDiff(out, row.Diff, opts)
 		}
 	}
 	table.Flush()
@@ -80,7 +80,7 @@ func rowLabel(row scan.Row) label {
 }
 
 func paint(l label, opts Options) string {
-	if !opts.Color {
+	if !opts.Color || l.color == "" {
 		return l.text
 	}
 	return l.color + l.text + reset
@@ -95,13 +95,19 @@ func summary(rows []scan.Row) string {
 		counts[funding.Identical], counts[funding.Differs], counts[funding.Archived], counts[funding.Fork])
 }
 
-func indent(text, prefix string) string {
-	lines := strings.SplitAfter(text, "\n")
-	var out strings.Builder
-	for _, line := range lines {
-		if line != "" {
-			out.WriteString(prefix + line)
-		}
+// diffColors highlights what removing a repository file changes:
+// red for the lines it loses, green for the lines the global file brings.
+var diffColors = map[byte]string{'-': red, '+': green}
+
+func renderDiff(out io.Writer, diff funding.LineDiff, opts Options) {
+	for line := range strings.Lines(diff.Text) {
+		fmt.Fprintln(out, "    "+paint(diffLabel(strings.TrimSuffix(line, "\n")), opts))
 	}
-	return out.String()
+}
+
+func diffLabel(line string) label {
+	if line == "" {
+		return label{text: line}
+	}
+	return label{color: diffColors[line[0]], text: line}
 }
