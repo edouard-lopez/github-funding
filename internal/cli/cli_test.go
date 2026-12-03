@@ -142,3 +142,27 @@ func TestVersion(t *testing.T) {
 		t.Fatalf("expected a version line, got code=%d out=%q", code, out)
 	}
 }
+
+func TestCommandHelpDocumentsItsFlags(t *testing.T) {
+	cases := map[string][]string{
+		"validate": {"github-funding validate FILE"},
+		"list":     {"github-funding list OWNER", "-diff", "print a diff under each differing file", "-no-color"},
+		"remove":   {"github-funding remove OWNER", "-all", "-yes", "allow removing from forks"},
+		"apply":    {"github-funding apply OWNER", "-global", "-yes"},
+	}
+	for command, wants := range cases {
+		code, out, _ := run(t, nil, command, "-h")
+		for _, want := range wants {
+			if code != 0 || !strings.Contains(out, want) {
+				t.Errorf("%s -h: missing %q (code=%d) in:\n%s", command, want, code, out)
+			}
+		}
+	}
+}
+
+func TestUsagePointsToCommandHelp(t *testing.T) {
+	_, out, _ := run(t, nil, "help")
+	if !strings.Contains(out, "github-funding COMMAND -h") {
+		t.Fatalf("expected a hint to per-command help in:\n%s", out)
+	}
+}
