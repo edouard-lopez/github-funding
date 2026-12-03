@@ -56,26 +56,50 @@ func (c Client) ListRepos(owner string) ([]scan.Repo, error) {
 }
 
 func (c Client) reposEndpoint(owner string) (string, error) {
-	kind, err := c.text("users/"+owner, ".type")
-	if err != nil {
+	kind, _, err := c.ownerKind(owner)
+	switch {
+	case err != nil:
 		return "", err
-	}
-	if kind == "Organization" {
+	case kind == organization:
 		return "orgs/" + owner + "/repos?type=all&per_page=100", nil
+	case kind == loggedInUser:
+		return "user/repos?affiliation=owner&visibility=all&per_page=100", nil
+	default:
+		return "users/" + owner + "/repos?per_page=100", nil
+	}
+}
+
+// ownerKind tells how an owner relates to the logged-in gh user.
+type ownerKind string
+
+const (
+	organization ownerKind = "organization"
+	loggedInUser ownerKind = "logged-in user"
+	otherUser    ownerKind = "other user"
+)
+
+// ownerKind returns the kind of owner, and the gh login when owner is a user.
+func (c Client) ownerKind(owner string) (ownerKind, string, error) {
+	accountType, err := c.text("users/"+owner, ".type")
+	if err != nil {
+		return "", "", err
+	}
+	if accountType == "Organization" {
+		return organization, "", nil
 	}
 	login, err := c.text("user", ".login")
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if strings.EqualFold(login, owner) {
-		return "user/repos?affiliation=owner&visibility=all&per_page=100", nil
+		return loggedInUser, login, nil
 	}
-	return "users/" + owner + "/repos?per_page=100", nil
+	return otherUser, login, nil
 }
 
 // GetRepo reads one repository. found is false when it does not exist.
 func (c Client) GetRepo(owner, name string) (scan.Repo, bool, error) {
-	out, err := c.run("api", "repos/"+owner+"/"+name, "--jq", repoFields)
+	out, err := c.run("api", repoEndpoint(owner, name), "--jq", repoFields)
 	if isNotFound(err) {
 		return scan.Repo{}, false, nil
 	}
@@ -91,7 +115,7 @@ func (c Client) GetRepo(owner, name string) (scan.Repo, bool, error) {
 
 // GetFile reads a file from the default branch. found is false when it does not exist.
 func (c Client) GetFile(owner, repo, path string) ([]byte, bool, error) {
-	out, err := c.run("api", "-H", "Accept: application/vnd.github.raw", "repos/"+owner+"/"+repo+"/contents/"+path)
+	out, err := c.run("api", "-H", "Accept: application/vnd.github.raw", repoEndpoint(owner, repo)+"/contents/"+path)
 	if isNotFound(err) {
 		return nil, false, nil
 	}
@@ -105,6 +129,11 @@ func (c Client) GetFile(owner, repo, path string) ([]byte, bool, error) {
 func (c Client) text(endpoint, jq string, extra ...string) (string, error) {
 	out, err := c.run(append([]string{"api", endpoint, "--jq", jq}, extra...)...)
 	return strings.TrimSpace(string(out)), err
+}
+
+// repoEndpoint is the API path of a repository.
+func repoEndpoint(owner, repo string) string {
+	return "repos/" + owner + "/" + repo
 }
 
 func isNotFound(err error) bool {
