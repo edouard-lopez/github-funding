@@ -15,6 +15,7 @@ The tool publishes that global file and removes redundant per-repository copies.
 | `internal/plan` | pure planner: turns a scan into actions, previews or applies them via `plan.Changer` |
 | `internal/report` | renders a scan as a table with colored icons |
 | `internal/spinner` | animates a message with the elapsed time on a terminal |
+| `internal/ansi` | colors terminal text, only when enabled |
 | `internal/ghcli` | implements `scan.GitHub` and `plan.Changer` by running `gh api` |
 | `skills/github-funding` | portable `SKILL.md` (Agent Skills format) and its eval cases |
 

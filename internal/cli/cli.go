@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/edouard-lopez/github-funding/internal/ansi"
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/plan"
 	"github.com/edouard-lopez/github-funding/internal/report"
@@ -271,11 +272,12 @@ func runApply(args []string, env Env) error {
 
 // carryOut applies the actions with --yes, and only previews them otherwise.
 func carryOut(actions []plan.Action, yes bool, env Env) error {
+	out := plan.Output{Writer: env.Stdout, Painter: ansi.Painter{Enabled: env.Color}}
 	if !yes {
-		plan.Preview(actions, env.Stdout)
+		plan.Preview(actions, out)
 		return nil
 	}
-	return plan.Run(env.Changer, actions, env.Stdout)
+	return plan.Run(env.Changer, actions, out)
 }
 
 // scanFlags holds the flags list and remove share to tune a scan.

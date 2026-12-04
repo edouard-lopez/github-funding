@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/edouard-lopez/github-funding/internal/ansi"
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/scan"
 )
@@ -139,25 +140,31 @@ func Apply(owner string, state scan.GlobalState, current, desired []byte) ([]Act
 	return []Action{write}, nil
 }
 
+// Output is where a plan prints, and how it colors repository names.
+type Output struct {
+	io.Writer
+	ansi.Painter
+}
+
 // Preview describes the actions without changing GitHub.
-func Preview(actions []Action, out io.Writer) {
+func Preview(actions []Action, out Output) {
 	if reportNothingToDo(actions, out) {
 		return
 	}
 	for _, action := range actions {
-		fmt.Fprintln(out, "[dry-run] would", describe(action))
+		fmt.Fprintln(out, "[dry-run] would", describe(action, out.Painter))
 	}
 	fmt.Fprintln(out, "Run again with --yes to apply.")
 }
 
 // Run applies the actions in order and stops at the first failure.
-func Run(changer Changer, actions []Action, out io.Writer) error {
+func Run(changer Changer, actions []Action, out Output) error {
 	if reportNothingToDo(actions, out) {
 		return nil
 	}
 	for _, action := range actions {
 		if err := apply(changer, action, out); err != nil {
-			return fmt.Errorf("%s: %w", describe(action), err)
+			return fmt.Errorf("%s: %w", describe(action, ansi.Painter{}), err)
 		}
 	}
 	return nil
@@ -171,31 +178,45 @@ func reportNothingToDo(actions []Action, out io.Writer) bool {
 	return true
 }
 
-func apply(changer Changer, action Action, out io.Writer) error {
+func apply(changer Changer, action Action, out Output) error {
 	switch action.Kind {
 	case CreateRepo:
 		if err := changer.CreatePublicRepo(action.Owner, action.Repo); err != nil {
 			return err
 		}
-		fmt.Fprintln(out, "✔ created", action.Owner+"/"+action.Repo)
+		fmt.Fprintln(out, "✔ created", target(action, out.Painter))
 	case ProposeChange:
 		url, err := changer.ProposeChange(action.Owner, action.Repo, action.Change)
 		if err != nil {
 			return err
 		}
-		fmt.Fprintln(out, "✔ opened", url)
+		fmt.Fprintf(out, "✔ opened PR on %s: %s\n", target(action, out.Painter), url)
 	}
 	return nil
 }
 
-func describe(action Action) string {
-	target := action.Owner + "/" + action.Repo
+func describe(action Action, painter ansi.Painter) string {
 	switch {
 	case action.Kind == CreateRepo:
-		return "create public repository " + target
-	case action.Change.Content == nil:
-		return fmt.Sprintf("open PR on %s deleting %s", target, action.Change.Path)
+		return "create public repository " + target(action, painter)
+	case action.removes():
+		return fmt.Sprintf("open PR on %s deleting %s", target(action, painter), action.Change.Path)
 	default:
-		return fmt.Sprintf("open PR on %s writing %s", target, action.Change.Path)
+		return fmt.Sprintf("open PR on %s writing %s", target(action, painter), action.Change.Path)
 	}
+}
+
+// target names the action's repository: red when the action removes a file,
+// green when it creates or writes one.
+func target(action Action, painter ansi.Painter) string {
+	color := ansi.Green
+	if action.removes() {
+		color = ansi.Red
+	}
+	return painter.Paint(color, action.Owner+"/"+action.Repo)
+}
+
+// removes tells whether the action deletes a file.
+func (a Action) removes() bool {
+	return a.Kind == ProposeChange && a.Change.Content == nil
 }

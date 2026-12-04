@@ -108,3 +108,26 @@ func TestRemove_globalFlagReplacesMissingOwnerFile(t *testing.T) {
 		t.Fatalf("expected a removal preview, got code=%d out=%q err=%q", code, out, errOut)
 	}
 }
+
+func TestChanges_highlightRepositoriesWhenColored(t *testing.T) {
+	global := writeFile(t, "github: [me, you]\n")
+	cases := map[string]struct {
+		args []string
+		want string
+	}{
+		"remove in red":  {[]string{"remove", "me", "other"}, "on \x1b[31mme/other\x1b[0m deleting"},
+		"apply in green": {[]string{"apply", "me", "--global", global}, "on \x1b[32mme/.github\x1b[0m writing"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			env := cli.Env{GitHub: withGlobalAndOther(), Changer: &fakeChanger{}, Stdout: &stdout, Stderr: &stderr, Color: true}
+
+			cli.Run(tc.args, env)
+
+			if !strings.Contains(stdout.String(), tc.want) {
+				t.Fatalf("missing %q in:\n%q", tc.want, stdout.String())
+			}
+		})
+	}
+}
