@@ -75,7 +75,7 @@ func TestVersion(t *testing.T) {
 
 func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 	cases := map[string][]string{
-		"validate": {"Validate a FUNDING.yml file", "Usage:\n  github-funding validate FILE"},
+		"validate": {"Validate a FUNDING.yml file", "Usage:\n  github-funding validate FILE|URL"},
 		"list":     {"List an owner's FUNDING.yml files", "Usage:\n  github-funding list OWNER", "Flags:", "-diff", "print a diff under each differing file", "-no-color"},
 		"remove":   {"Open pull requests to remove selected repositories", "Usage:\n  github-funding remove OWNER", "Flags:", "-all", "-yes", "allow removing from forks"},
 		"apply":    {"Publish default community health files", "Usage:\n  github-funding apply OWNER", "Flags:", "-global", "-yes"},

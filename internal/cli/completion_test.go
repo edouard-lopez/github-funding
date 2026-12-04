@@ -23,9 +23,10 @@ func TestCompletion_suggestsCommandsAndFlags(t *testing.T) {
 		args  []string
 		wants []string
 	}{
-		"commands":    {[]string{"__complete", ""}, []string{"validate", "list", "remove", "apply", "version", "completion"}},
-		"apply flags": {[]string{"__complete", "apply", "me", "--"}, []string{"--global", "--security", "--issue-template", "--yes"}},
-		"list flags":  {[]string{"__complete", "list", "me", "--"}, []string{"--global", "--diff", "--forks", "--no-color"}},
+		"commands":     {[]string{"__complete", ""}, []string{"validate", "list", "remove", "apply", "version", "completion"}},
+		"apply flags":  {[]string{"__complete", "apply", "me", "--"}, []string{"--global", "--security", "--issue-template", "--yes"}},
+		"list flags":   {[]string{"__complete", "list", "me", "--"}, []string{"--global", "--diff", "--forks", "--no-color"}},
+		"remove flags": {[]string{"__complete", "remove", "me", "--"}, []string{"--global", "--all", "--forks", "--no-color", "--yes"}},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -2,6 +2,8 @@ package cli_test
 
 import (
 	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -55,6 +57,44 @@ func TestChanges_highlightRepositoriesWhenColored(t *testing.T) {
 
 			if !strings.Contains(stdout.String(), tc.want) {
 				t.Fatalf("missing %q in:\n%q", tc.want, stdout.String())
+			}
+		})
+	}
+}
+
+func TestChanges_noColorFlagDisablesColors(t *testing.T) {
+	global := writeFile(t, "github: [me, you]\n")
+	for name, args := range map[string][]string{
+		"remove": {"remove", "me", "other", "--no-color"},
+		"apply":  {"apply", "me", "--global", global, "--no-color"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			env := cli.Env{GitHub: withGlobalAndOther(), Changer: &fakeChanger{}, Stdout: &stdout, Stderr: &stderr, Color: true}
+
+			code := cli.Run(args, env)
+
+			if code != 0 || strings.Contains(stdout.String(), "\x1b[") {
+				t.Fatalf("expected plain output, got code=%d out=%q err=%q", code, stdout.String(), stderr.String())
+			}
+		})
+	}
+}
+
+func TestScanCommands_acceptAGlobalURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("github: you\n"))
+	}))
+	defer server.Close()
+	for name, args := range map[string][]string{
+		"list":   {"list", "me", "--global", server.URL + "/FUNDING.yml"},
+		"remove": {"remove", "me", "--all", "--global", server.URL + "/FUNDING.yml"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			code, out, errOut, _ := runChange(t, fakeGitHub{files: map[string]string{"other/FUNDING.yml": "github: you\n"}}, args...)
+
+			if code != 0 || !strings.Contains(out, "other") {
+				t.Fatalf("expected the URL as reference, got code=%d out=%q err=%q", code, out, errOut)
 			}
 		})
 	}

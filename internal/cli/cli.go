@@ -104,6 +104,12 @@ func completeOwner(*cobra.Command, []string, string) ([]string, cobra.ShellCompD
 	return nil, cobra.ShellCompDirectiveNoFileComp
 }
 
+// colored turns colors off when the user passed --no-color.
+func (env Env) colored(noColor bool) Env {
+	env.Color = env.Color && !noColor
+	return env
+}
+
 // whileSpinning runs work while a spinner shows message on Stderr, when Progress is on.
 func (env Env) whileSpinning(message string, work func() error) error {
 	if !env.Progress {

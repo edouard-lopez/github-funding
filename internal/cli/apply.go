@@ -18,8 +18,10 @@ func newApplyCommand(env Env) *cobra.Command {
 		ValidArgsFunction: completeOwner,
 	}
 	sources := addHealthFlags(command.Flags())
-	yes := command.Flags().Bool("yes", false, "apply the changes instead of previewing them")
+	yes := addYesFlag(command.Flags())
+	noColor := addNoColorFlag(command.Flags())
 	command.RunE = func(_ *cobra.Command, args []string) error {
+		env := env.colored(*noColor)
 		if len(*sources) == 0 {
 			return usageError(errors.New("give at least one file to publish"))
 		}

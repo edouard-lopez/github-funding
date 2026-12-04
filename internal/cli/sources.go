@@ -53,26 +53,6 @@ func addHealthFlags(flags *pflag.FlagSet) *sources {
 	return s
 }
 
-// argValue is a flag value whose type, such as FILE|URL, names it in help;
-// unlike a backquoted name in the usage, it keeps completion descriptions clean.
-type argValue struct {
-	typ   string
-	value string
-	onSet func(string)
-}
-
-func (v *argValue) String() string { return v.value }
-
-func (v *argValue) Type() string { return v.typ }
-
-func (v *argValue) Set(value string) error {
-	v.value = value
-	if v.onSet != nil {
-		v.onSet(value)
-	}
-	return nil
-}
-
 // read fetches every source and validates the FUNDING.yml.
 func (s sources) read() ([]plan.File, error) {
 	files := make([]plan.File, 0, len(s))

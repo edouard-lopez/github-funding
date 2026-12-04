@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 
@@ -12,7 +11,7 @@ import (
 
 func newValidateCommand(env Env) *cobra.Command {
 	return &cobra.Command{
-		Use:   "validate FILE",
+		Use:   "validate FILE|URL",
 		Short: "Validate a FUNDING.yml file against GitHub's documented format",
 		Args:  usageArgs(cobra.ExactArgs(1)),
 		RunE: func(_ *cobra.Command, args []string) error {
@@ -25,20 +24,21 @@ func newValidateCommand(env Env) *cobra.Command {
 	}
 }
 
-// readOptionalFunding returns nil when no path is given.
-func readOptionalFunding(path string) ([]byte, error) {
-	if path == "" {
+// readOptionalFunding returns nil when no file or URL is given.
+func readOptionalFunding(from string) ([]byte, error) {
+	if from == "" {
 		return nil, nil
 	}
-	return readValidFunding(path)
+	return readValidFunding(from)
 }
 
-func readValidFunding(path string) ([]byte, error) {
-	content, err := os.ReadFile(path)
+// readValidFunding reads a FUNDING.yml from a file or URL, and validates it.
+func readValidFunding(from string) ([]byte, error) {
+	content, err := readSource(from)
 	if err != nil {
 		return nil, err
 	}
-	if err := validateFunding(path, content); err != nil {
+	if err := validateFunding(from, content); err != nil {
 		return nil, err
 	}
 	return content, nil
