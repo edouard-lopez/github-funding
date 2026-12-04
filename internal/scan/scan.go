@@ -123,6 +123,21 @@ func ReadGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
 // secondary rate limits while hiding most of each call's latency.
 const maxConcurrentRepos = 8
 
+// ReadGlobalFiles reads paths from the owner's GlobalRepo, and leaves out the absent ones.
+func ReadGlobalFiles(gh GitHub, owner string, paths []string) (map[string][]byte, error) {
+	files := make(map[string][]byte, len(paths))
+	for _, path := range paths {
+		content, found, err := gh.GetFile(owner, GlobalRepo, path)
+		if err != nil {
+			return nil, fmt.Errorf("read %s/%s/%s: %w", owner, GlobalRepo, path, err)
+		}
+		if found {
+			files[path] = content
+		}
+	}
+	return files, nil
+}
+
 func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
 	repos, err := gh.ListRepos(owner)
 	if err != nil {
