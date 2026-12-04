@@ -16,6 +16,8 @@
 
 
 - [Install](#install)
+  - [With Go](#with-go)
+  - [Prebuilt binary](#prebuilt-binary)
 - [Usage](#usage)
   - [Agent skill](#agent-skill)
   - [CLI Usage](#cli-usage)
@@ -30,16 +32,33 @@
       - [`version` command](#version-command)
       - [`help` command](#help-command)
 - [Contributing](#contributing)
+  - [Release process](RELEASE.md)
 - [License MIT](#license-mit)
 
 ## Install
 
-**Requires**: an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
+**Requires**: an authenticated [`gh`](https://cli.github.com/) (`gh auth login`): the tool reaches GitHub through it and never handles tokens.
 
-Download the binary for your system from the [latest release](https://github.com/edouard-lopez/github-funding/releases/latest), or build it with Go:
+### With Go
+
+Requires Go 1.24 or later:
 
 ```sh
-go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
+go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest  # or @v1.0.0
+```
+
+The binary lands in `$(go env GOPATH)/bin` (usually `~/go/bin`): add that folder to your `PATH`, then check with `github-funding version`.
+
+### Prebuilt binary
+
+Download the archive for your system from the [latest release](https://github.com/edouard-lopez/github-funding/releases/latest): Linux, macOS or Windows, `amd64` or `arm64`.
+With `gh`, for example on Linux amd64:
+
+```sh
+gh release download --repo edouard-lopez/github-funding --pattern '*linux_amd64.tar.gz' --pattern checksums.txt
+sha256sum --check --ignore-missing checksums.txt
+tar -xzf github-funding_*_linux_amd64.tar.gz github-funding
+sudo mv github-funding /usr/local/bin/
 ```
 
 ## Usage
@@ -160,7 +179,7 @@ Use `github-funding COMMAND -h` to print usage, description, and flags for `vali
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this project.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this project, and [RELEASE.md](RELEASE.md) for how releases are made.
 
 ## License [MIT](LICENSE)
 
