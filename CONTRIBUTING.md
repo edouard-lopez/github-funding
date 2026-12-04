@@ -38,25 +38,25 @@ Validate it:
 List every FUNDING.yml on your account and compare it with the test file:
 
 ```
-./github-funding list $GH_USER --global /tmp/FUNDING.yml --diff
+./github-funding list $GH_USER --funding /tmp/FUNDING.yml --diff
 ```
 
 Do the same, also comparing forks (they keep the 🔀 marker):
 
 ```
-./github-funding list $GH_USER --global /tmp/FUNDING.yml --forks
+./github-funding list $GH_USER --funding /tmp/FUNDING.yml --forks
 ```
 
 Preview what apply would do:
 
 ```
-./github-funding apply $GH_USER --global /tmp/FUNDING.yml
+./github-funding apply $GH_USER --funding /tmp/FUNDING.yml
 ```
 
 Preview what remove would do:
 
 ```
-./github-funding remove $GH_USER --all --global /tmp/FUNDING.yml
+./github-funding remove $GH_USER --all --funding /tmp/FUNDING.yml
 ```
 
 Check the version:

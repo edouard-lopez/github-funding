@@ -26,8 +26,8 @@ var synopses = []struct {
 	description string
 }{
 	{"validate", "FILE", "Validate a FUNDING.yml file against GitHub's documented format."},
-	{"list", "OWNER [--global FILE] [--diff] [--forks] [--no-color]", "List an owner's FUNDING.yml files and compare them with the global file."},
-	{"remove", "OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]", "Open pull requests to remove selected repositories' redundant FUNDING.yml files."},
+	{"list", "OWNER [--funding FILE] [--diff] [--forks] [--no-color]", "List an owner's FUNDING.yml files and compare them with the global file."},
+	{"remove", "OWNER (REPO... | --all) [--funding FILE] [--forks] [--yes]", "Open pull requests to remove selected repositories' redundant FUNDING.yml files."},
 	{"apply", "OWNER --FLAG FILE|URL... [--yes]", "Publish default community health files, such as FUNDING.yml, to OWNER/.github."},
 	{"version", "", "Print the github-funding version."},
 	{"help", "", "Show command usage and flag help."},
@@ -63,12 +63,36 @@ func commandHelp(flags *flag.FlagSet) string {
 		}
 	}
 	fmt.Fprintf(&text, "Usage:\n  %s\n", synopsis(flags.Name()))
-	if hasFlags(flags) {
+	if shown := documented(flags); hasFlags(shown) {
 		text.WriteString("\nFlags:\n")
-		flags.SetOutput(&text)
-		flags.PrintDefaults()
+		shown.SetOutput(&text)
+		shown.PrintDefaults()
 	}
 	return text.String()
+}
+
+// deprecatedMark starts the usage of a flag kept only for compatibility.
+const deprecatedMark = "deprecated: "
+
+// addDeprecatedAlias defines old as an alias of the flag current that help
+// leaves out, and that warns on warn when used.
+func addDeprecatedAlias(flags *flag.FlagSet, old, current string, warn io.Writer) {
+	target := flags.Lookup(current).Value
+	flags.Func(old, deprecatedMark+"use --"+current, func(value string) error {
+		fmt.Fprintf(warn, "warning: --%s is deprecated, use --%s\n", old, current)
+		return target.Set(value)
+	})
+}
+
+// documented copies the flags help shows, leaving out deprecated ones.
+func documented(flags *flag.FlagSet) *flag.FlagSet {
+	shown := flag.NewFlagSet(flags.Name(), flag.ContinueOnError)
+	flags.VisitAll(func(f *flag.Flag) {
+		if !strings.HasPrefix(f.Usage, deprecatedMark) {
+			shown.Var(f.Value, f.Name, f.Usage)
+		}
+	})
+	return shown
 }
 
 func hasFlags(flags *flag.FlagSet) bool {
@@ -166,6 +190,7 @@ func runValidate(args []string, env Env) error {
 func runList(args []string, env Env) error {
 	flags := newFlagSet("list")
 	scanOpts := addScanFlags(flags, "compare forks instead of skipping them")
+	addDeprecatedAlias(flags, "global", "funding", env.Stderr)
 	showDiff := flags.Bool("diff", false, "print a diff under each differing file")
 	noColor := flags.Bool("no-color", false, "disable colors")
 
@@ -205,6 +230,7 @@ func (env Env) reportTimeSpent(command string, start time.Time) {
 func runRemove(args []string, env Env) error {
 	flags := newFlagSet("remove")
 	scanOpts := addScanFlags(flags, "allow removing from forks")
+	addDeprecatedAlias(flags, "global", "funding", env.Stderr)
 	all := flags.Bool("all", false, "remove every FUNDING.yml that is not archived or a skipped fork")
 	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
 
@@ -235,6 +261,7 @@ func runRemove(args []string, env Env) error {
 func runApply(args []string, env Env) error {
 	flags := newFlagSet("apply")
 	sources := addHealthFlags(flags)
+	addDeprecatedAlias(flags, "global", "funding", env.Stderr)
 	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
 
 	positional, err := parseArgs(flags, args)
@@ -299,20 +326,20 @@ func carryOut(actions []plan.Action, yes bool, env Env) error {
 
 // scanFlags holds the flags list and remove share to tune a scan.
 type scanFlags struct {
-	globalPath   *string
+	funding      *string
 	includeForks *bool
 }
 
 func addScanFlags(flags *flag.FlagSet, forksUsage string) scanFlags {
 	return scanFlags{
-		globalPath:   flags.String("global", "", "`FILE` to compare with, instead of the owner's .github/FUNDING.yml"),
+		funding:      flags.String("funding", "", "`FILE` to compare with, instead of the owner's .github/FUNDING.yml"),
 		includeForks: flags.Bool("forks", false, forksUsage),
 	}
 }
 
-// scan reads the --global file, if any, then scans the owner behind a spinner.
+// scan reads the --funding file, if any, then scans the owner behind a spinner.
 func (f scanFlags) scan(env Env, owner string) (scan.Result, error) {
-	global, err := readOptionalFunding(*f.globalPath)
+	global, err := readOptionalFunding(*f.funding)
 	if err != nil {
 		return scan.Result{}, err
 	}
