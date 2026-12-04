@@ -50,6 +50,9 @@ Its test prompts live in `skills/github-funding/evals/`.
 github-funding <COMMAND> [OPTIONS]
 ```
 
+`list`, `remove` and `apply` show a spinner with the time elapsed while they read GitHub, then end with the time spent, such as `⏱ list took 1m10s`.
+Both go to stderr, the spinner only in a terminal, so piping the output stays clean.
+
 ### validate
 
 > Validate your `FUNDING.yml` against GitHub's documented format
@@ -66,9 +69,6 @@ github-funding validate FUNDING.yml
 github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
 github-funding list <OWNER> --global FUNDING.yml --diff # compares with your file
 ```
-
-A spinner shows the time elapsed while the scan runs, then `⏱ listed in 1m10s` follows the report.
-Both go to stderr, the spinner only in a terminal, so piping the report stays clean.
 
 #### `list` flags
 
