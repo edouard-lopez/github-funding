@@ -2,37 +2,50 @@
 
 > Show a **Sponsor** button on every repository of a GitHub user or organization with a single `FUNDING.yml`.
 
-GitHub reads a default `FUNDING.yml` from the owner's public `.github` repository.
-It applies to every repository that has no `FUNDING.yml` of its own.
-This tool finds those per-repository files, so you can remove the redundant ones.
+![banner: Fund your work. Build what Matters. (credit: GitHub)](https://github.githubassets.com/images/modules/site/social-cards/sponsors.png)
 
-You provide your own `FUNDING.yml`: the tool ships no default, so it never publishes someone else's accounts.
-See GitHub's [FUNDING.yml format][funding].
+**:bulb: Did you know?**
+> GitHub reads the `FUNDING.yml` and other [community health files][health] from the owner's public `.github` repository.
+> It applies to every repository that has no `FUNDING.yml` of its own.
 
-* [Install](#install)
-* [Agent skill](#agent-skill)
-* [CLI Usage](#cli-usage)
-  * [validate](#validate)
-  * [list](#list)
-    * [`list` flags](#list-flags)
-  * [apply](#apply)
-    * [`apply` flags](#apply-flags)
-  * [remove](#remove)
-    * [`remove` flags](#remove-flags)
-  * [version](#version)
-  * [help](#help)
-* [Contributing](#contributing)
-* [License MIT](#license-mit)
+[health]: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
+
+`github-funding` finds those per-repository files, so you can remove the redundant ones and rely on a single source of truth! :tada:
+
+
+- [Install](#install)
+- [Usage](#usage)
+  - [Agent skill](#agent-skill)
+  - [CLI Usage](#cli-usage)
+    - [`validate` command](#validate-command)
+    - [`list` command](#list-command)
+      - [`list` flags](#list-flags)
+    - [`apply` command](#apply-command)
+      - [`apply` flags](#apply-flags)
+    - [`remove` command](#remove-command)
+      - [`remove` flags](#remove-flags)
+    - [Informational commands](#informational-commands)
+      - [`version` command](#version-command)
+      - [`help` command](#help-command)
+- [Contributing](#contributing)
+- [License MIT](#license-mit)
 
 ## Install
 
-Requires Go and an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
+**Requires**: Go and an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
 
 ```sh
 go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
 ```
 
-## Agent skill
+## Usage
+
+You provide your own `FUNDING.yml`: the tool **ships no default**, so it never publishes someone else's accounts.
+See GitHub's [FUNDING.yml format][funding].
+
+Screenshots are available in [./docs/ directory](./docs/).
+
+### Agent skill
 
 [`skills/github-funding/SKILL.md`](skills/github-funding/SKILL.md) follows the [Agent Skills](https://agentskills.io) format.
 It walks you through validate → list → apply → remove, and asks before every change.
@@ -44,7 +57,7 @@ ln -s "$PWD/skills/github-funding" ~/.agents/skills/github-funding   # Codex, Mi
 
 Its test prompts live in `skills/github-funding/evals/`.
 
-## CLI Usage
+### CLI Usage
 
 ```
 github-funding <COMMAND> [OPTIONS]
@@ -53,7 +66,7 @@ github-funding <COMMAND> [OPTIONS]
 `list`, `remove` and `apply` show a spinner with the time elapsed while they read GitHub, then end with the time spent, such as `⏱ list took 1m10s`.
 Both go to stderr, the spinner only in a terminal, so piping the output stays clean.
 
-### validate
+#### `validate` command
 
 > Validate your `FUNDING.yml` against GitHub's documented format
 
@@ -61,7 +74,7 @@ Both go to stderr, the spinner only in a terminal, so piping the output stays cl
 github-funding validate FUNDING.yml
 ```
 
-### list
+#### `list` command
 
 > List every `FUNDING.yml` already present for an `<OWNER>` and compare it with the global one
 
@@ -70,7 +83,7 @@ github-funding list <OWNER> --diff                      # compares with <OWNER>/
 github-funding list <OWNER> --global FUNDING.yml --diff # compares with your file
 ```
 
-#### `list` flags
+##### `list` flags
 
 | flag | description |
 | ---- | ----------- |
@@ -79,7 +92,7 @@ github-funding list <OWNER> --global FUNDING.yml --diff # compares with your fil
 | `--forks` | Compare forks instead of skipping them; they keep their 🔀 marker. |
 | `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
 
-### apply
+#### `apply` command
 
 > Publish given `FUNDING.yml` as the owner's global (preview, then apply)
 
@@ -88,14 +101,21 @@ github-funding apply <OWNER> --global FUNDING.yml # dry-run
 github-funding apply <OWNER> --global FUNDING.yml --yes
 ```
 
+<<<<<<< HEAD
 #### `apply` flags
+=======
+Each flag takes a local file or an http(s) URL, and at least one is required.
+Unchanged files are skipped; the others share one pull request.
+
+##### `apply` flags
+>>>>>>> ac7242e (docs: update readme add visual)
 
 | flag | description |
 | ---- | ----------- |
 | `--global FILE` | **Required.** Publish `FILE` as the owner's `.github/FUNDING.yml`. |
 | `--yes` | Apply the changes; without it, this command only previews them. |
 
-### remove
+#### `remove` command
 
 > Open one pull request per repository to delete its own `FUNDING.yml`, so the global one applies (preview, then apply)
 
@@ -104,7 +124,7 @@ github-funding remove <OWNER> --all              # dry-run, every removable file
 github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 ```
 
-#### `remove` flags
+##### `remove` flags
 
 | flag | description |
 | ---- | ----------- |
@@ -113,13 +133,15 @@ github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 | `--forks` | Allow removing from forks. |
 | `--yes` | Apply the changes; without it, this command only previews them. |
 
-### version
+#### Informational commands
+
+##### `version` command
 
 ```sh
 github-funding version
 ```
 
-### help
+##### `help` command
 
 > Print the command synopses and descriptions. Alias `help`, `-h`, and `--help`.
 
