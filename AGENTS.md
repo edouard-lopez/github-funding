@@ -11,6 +11,7 @@ The tool publishes that global file and removes redundant per-repository copies.
 | `cmd/github-funding` | `main`: wires real `gh` and stdout into `internal/cli` |
 | `internal/cli` | argument parsing and commands: `validate`, `list`, `apply`, `remove` |
 | `internal/funding` | pure logic: `Validate`, `Classify`, `Diff` |
+| `internal/health` | catalog of the other default community health files and their `apply` flags |
 | `internal/scan` | finds FUNDING.yml of an owner through the `scan.GitHub` interface |
 | `internal/plan` | pure planner: turns a scan into actions, previews or applies them via `plan.Changer` |
 | `internal/report` | renders a scan as a table with colored icons |
@@ -44,7 +45,7 @@ Releases come from Conventional Commits: release-please opens a release PR with 
 
 Keep these unless the maintainer changes them:
 
-- **No default FUNDING.yml.** The user always provides their own; never ship or suggest someone's accounts.
+- **No default content.** The user always provides their own `FUNDING.yml` and community health files, as a file or URL; never ship or suggest someone's.
 - **Dry-run by default.** `apply` and `remove` only preview; `--yes` changes GitHub. The skill asks for confirmation before any `--yes`.
 - **Pull requests, not direct commits.** Every change opens one PR per repository, ready for review (not draft), on branch `chore/global-funding-yml`.
 - **Apply before remove,** so no repository loses its Sponsor button in between.

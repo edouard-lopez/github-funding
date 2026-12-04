@@ -88,6 +88,8 @@ github-funding apply OWNER --global FUNDING.yml --yes
 ```
 
 A missing `.github` repository is created public, then the file arrives through a ready-for-review pull request.
+If the user also has other community health files, such as `SECURITY.md` or issue templates, add their flags to the same command (`github-funding apply -h` lists them).
+Each flag takes a local file or a URL; never suggest content of your own.
 Tell the user to merge that pull request before step 6 takes effect.
 
 ## 6. Remove per-repository files
