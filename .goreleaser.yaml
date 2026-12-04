@@ -11,6 +11,7 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
+      - -X github.com/edouard-lopez/github-funding/internal/cli.releaseVersion={{ .Tag }}
 
 archives:
   - formats: [tar.gz]
