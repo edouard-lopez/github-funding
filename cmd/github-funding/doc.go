@@ -91,11 +91,18 @@
 //   - --forks: allow removing from forks.
 //   - --yes: apply the changes instead of previewing them.
 //
+// # Shell completion
+//
+// Print a completion script for bash, zsh, fish or powershell, and load it:
+//
+//	github-funding completion fish | source
+//	source <(github-funding completion bash)
+//
 // # Other commands
 //
 //	github-funding version        # print the version
-//	github-funding help           # print every command's synopsis
-//	github-funding COMMAND -h     # print a command's flags
+//	github-funding help           # print every command and its description
+//	github-funding COMMAND -h     # print a command's usage and flags
 //
 // [community health files]: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
 // [FUNDING.yml format]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
