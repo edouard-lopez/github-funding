@@ -10,7 +10,8 @@ func runRemove(args []string, env Env) error {
 	flags := newFlagSet("remove")
 	scanOpts := addScanFlags(flags, "allow removing from forks")
 	all := flags.Bool("all", false, "remove every FUNDING.yml that is not archived or a skipped fork")
-	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
+	yes := addYesFlag(flags)
+	noColor := addNoColorFlag(flags)
 
 	positional, err := parseArgs(flags, args)
 	if err != nil {
@@ -19,6 +20,7 @@ func runRemove(args []string, env Env) error {
 	if len(positional) == 0 {
 		return errUsage
 	}
+	env.Color = env.Color && !*noColor
 	owner := positional[0]
 	start := time.Now()
 	result, err := scanOpts.scan(env, owner)

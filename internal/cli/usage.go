@@ -12,10 +12,10 @@ var synopses = []struct {
 	args        string
 	description string
 }{
-	{"validate", "FILE", "Validate a FUNDING.yml file against GitHub's documented format."},
-	{"list", "OWNER [--global FILE] [--diff] [--forks] [--no-color]", "List an owner's FUNDING.yml files and compare them with the global file."},
-	{"remove", "OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]", "Open pull requests to remove selected repositories' redundant FUNDING.yml files."},
-	{"apply", "OWNER --FLAG FILE|URL... [--yes]", "Publish default community health files, such as FUNDING.yml, to OWNER/.github."},
+	{"validate", "FILE|URL", "Validate a FUNDING.yml file against GitHub's documented format."},
+	{"list", "OWNER [--global FILE|URL] [--diff] [--forks] [--no-color]", "List an owner's FUNDING.yml files and compare them with the global file."},
+	{"remove", "OWNER (REPO... | --all) [--global FILE|URL] [--forks] [--no-color] [--yes]", "Open pull requests to remove selected repositories' redundant FUNDING.yml files."},
+	{"apply", "OWNER --FLAG FILE|URL... [--no-color] [--yes]", "Publish default community health files, such as FUNDING.yml, to OWNER/.github."},
 	{"version", "", "Print the github-funding version."},
 	{"help", "", "Show command usage and flag help."},
 }

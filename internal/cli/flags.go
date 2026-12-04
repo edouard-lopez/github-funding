@@ -7,6 +7,16 @@ import (
 	"io"
 )
 
+// addYesFlag defines --yes, which remove and apply need to change GitHub.
+func addYesFlag(flags *flag.FlagSet) *bool {
+	return flags.Bool("yes", false, "apply the changes instead of previewing them")
+}
+
+// addNoColorFlag defines --no-color for every command that colors its output.
+func addNoColorFlag(flags *flag.FlagSet) *bool {
+	return flags.Bool("no-color", false, "disable colors (also off when piped or with NO_COLOR set)")
+}
+
 func newFlagSet(name string) *flag.FlagSet {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)

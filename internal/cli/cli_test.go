@@ -93,7 +93,7 @@ func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 func TestUsagePointsToCommandHelp(t *testing.T) {
 	_, out, _ := run(t, nil, "help")
 	for _, want := range []string{
-		"Usage:\n  validate FILE\n    Validate a FUNDING.yml file",
+		"Usage:\n  validate FILE|URL\n    Validate a FUNDING.yml file",
 		"  list OWNER",
 		"List an owner's FUNDING.yml files",
 		"Open pull requests to remove selected repositories",

@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/edouard-lopez/github-funding/internal/funding"
 )
@@ -23,20 +22,21 @@ func runValidate(args []string, env Env) error {
 	return nil
 }
 
-// readOptionalFunding returns nil when no path is given.
-func readOptionalFunding(path string) ([]byte, error) {
-	if path == "" {
+// readOptionalFunding returns nil when no file or URL is given.
+func readOptionalFunding(from string) ([]byte, error) {
+	if from == "" {
 		return nil, nil
 	}
-	return readValidFunding(path)
+	return readValidFunding(from)
 }
 
-func readValidFunding(path string) ([]byte, error) {
-	content, err := os.ReadFile(path)
+// readValidFunding reads a FUNDING.yml from a file or URL, and validates it.
+func readValidFunding(from string) ([]byte, error) {
+	content, err := readSource(from)
 	if err != nil {
 		return nil, err
 	}
-	if err := validateFunding(path, content); err != nil {
+	if err := validateFunding(from, content); err != nil {
 		return nil, err
 	}
 	return content, nil

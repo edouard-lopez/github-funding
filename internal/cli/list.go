@@ -12,7 +12,7 @@ func runList(args []string, env Env) error {
 	flags := newFlagSet("list")
 	scanOpts := addScanFlags(flags, "compare forks instead of skipping them")
 	showDiff := flags.Bool("diff", false, "print a diff under each differing file")
-	noColor := flags.Bool("no-color", false, "disable colors")
+	noColor := addNoColorFlag(flags)
 
 	positional, err := parseArgs(flags, args)
 	if err != nil {
@@ -21,33 +21,34 @@ func runList(args []string, env Env) error {
 	if len(positional) != 1 {
 		return errUsage
 	}
+	env.Color = env.Color && !*noColor
 	owner := positional[0]
 	start := time.Now()
 	result, err := scanOpts.scan(env, owner)
 	if err != nil {
 		return err
 	}
-	report.Render(env.Stdout, result, report.Options{Color: env.Color && !*noColor, ShowDiff: *showDiff})
+	report.Render(env.Stdout, result, report.Options{Color: env.Color, ShowDiff: *showDiff})
 	env.reportTimeSpent("list", start)
 	return nil
 }
 
 // scanFlags holds the flags list and remove share to tune a scan.
 type scanFlags struct {
-	globalPath   *string
+	global       *string
 	includeForks *bool
 }
 
 func addScanFlags(flags *flag.FlagSet, forksUsage string) scanFlags {
 	return scanFlags{
-		globalPath:   flags.String("global", "", "`FILE` to compare with, instead of the owner's .github/FUNDING.yml"),
+		global:       flags.String("global", "", "`FILE|URL` to compare with, instead of the owner's .github/FUNDING.yml"),
 		includeForks: flags.Bool("forks", false, forksUsage),
 	}
 }
 
 // scan reads the --global file, if any, then scans the owner behind a spinner.
 func (f scanFlags) scan(env Env, owner string) (scan.Result, error) {
-	global, err := readOptionalFunding(*f.globalPath)
+	global, err := readOptionalFunding(*f.global)
 	if err != nil {
 		return scan.Result{}, err
 	}

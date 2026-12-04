@@ -10,7 +10,8 @@ import (
 func runApply(args []string, env Env) error {
 	flags := newFlagSet("apply")
 	sources := addHealthFlags(flags)
-	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
+	yes := addYesFlag(flags)
+	noColor := addNoColorFlag(flags)
 
 	positional, err := parseArgs(flags, args)
 	if err != nil {
@@ -23,6 +24,7 @@ func runApply(args []string, env Env) error {
 	if err != nil {
 		return err
 	}
+	env.Color = env.Color && !*noColor
 	owner := positional[0]
 	start := time.Now()
 	var state scan.GlobalState
