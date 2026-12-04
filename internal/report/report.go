@@ -7,17 +7,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/edouard-lopez/github-funding/internal/ansi"
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/scan"
-)
-
-// ANSI color codes.
-const (
-	green  = "\x1b[32m"
-	yellow = "\x1b[33m"
-	cyan   = "\x1b[36m"
-	red    = "\x1b[31m"
-	reset  = "\x1b[0m"
 )
 
 // Options tune the output.
@@ -32,16 +24,16 @@ type label struct {
 }
 
 var statusLabels = map[funding.Status]label{
-	funding.Identical: {color: green, text: "✔ identical · safe to remove"},
-	funding.Archived:  {color: yellow, text: "📦 archived · skipped"},
-	funding.Fork:      {color: cyan, text: "🔀 fork · skipped (use --forks)"},
+	funding.Identical: {color: ansi.Green, text: "✔ identical · safe to remove"},
+	funding.Archived:  {color: ansi.Yellow, text: "📦 archived · skipped"},
+	funding.Fork:      {color: ansi.Cyan, text: "🔀 fork · skipped (use --forks)"},
 }
 
 var globalLabels = map[scan.GlobalState]label{
-	scan.GlobalPresent:   {color: green, text: "✔ public · FUNDING.yml present"},
-	scan.GlobalMissing:   {color: yellow, text: "➕ missing · apply will create it"},
-	scan.GlobalNoFunding: {color: yellow, text: "📝 no FUNDING.yml · apply will add it"},
-	scan.GlobalPrivate:   {color: red, text: "🔒 private · GitHub ignores it, make it public"},
+	scan.GlobalPresent:   {color: ansi.Green, text: "✔ public · FUNDING.yml present"},
+	scan.GlobalMissing:   {color: ansi.Yellow, text: "➕ missing · apply will create it"},
+	scan.GlobalNoFunding: {color: ansi.Yellow, text: "📝 no FUNDING.yml · apply will add it"},
+	scan.GlobalPrivate:   {color: ansi.Red, text: "🔒 private · GitHub ignores it, make it public"},
 }
 
 // Render writes the scan result to out.
@@ -71,7 +63,7 @@ func renderRows(out io.Writer, rows []scan.Row, opts Options) {
 func rowLabel(row scan.Row) label {
 	l := statusLabels[row.Status]
 	if row.Status == funding.Differs {
-		l = label{color: yellow, text: fmt.Sprintf("⚠️ differs · %d lines", row.Diff.Changed)}
+		l = label{color: ansi.Yellow, text: fmt.Sprintf("⚠️ differs · %d lines", row.Diff.Changed)}
 	}
 	if row.File.Fork && row.Status != funding.Fork {
 		l.text = "🔀 fork · " + l.text // few forks have commits that justify donations
@@ -80,10 +72,7 @@ func rowLabel(row scan.Row) label {
 }
 
 func paint(l label, opts Options) string {
-	if !opts.Color || l.color == "" {
-		return l.text
-	}
-	return l.color + l.text + reset
+	return ansi.Painter{Enabled: opts.Color}.Paint(l.color, l.text)
 }
 
 func summary(rows []scan.Row) string {
@@ -97,7 +86,7 @@ func summary(rows []scan.Row) string {
 
 // diffColors highlights what removing a repository file changes:
 // red for the lines it loses, green for the lines the global file brings.
-var diffColors = map[byte]string{'-': red, '+': green}
+var diffColors = map[byte]string{'-': ansi.Red, '+': ansi.Green}
 
 func renderDiff(out io.Writer, diff funding.LineDiff, opts Options) {
 	for line := range strings.Lines(diff.Text) {
