@@ -10,6 +10,7 @@ import (
 // Status tells how a repository's FUNDING.yml relates to the global one.
 type Status string
 
+// Statuses of a repository FUNDING.yml.
 const (
 	Identical Status = "identical" // same platforms and values: safe to remove
 	Differs   Status = "differs"   // other platforms or values: review before removing
