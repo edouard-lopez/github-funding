@@ -79,7 +79,7 @@ func TestList_flagsAfterOwner(t *testing.T) {
 func TestList_globalFlagOverridesOwnerFile(t *testing.T) {
 	gh := fakeGitHub{files: map[string]string{"other/FUNDING.yml": "github: you\n"}}
 
-	code, out, errOut := run(t, gh, "list", "me", "--global", writeFile(t, "github: you\n"), "--no-color")
+	code, out, errOut := run(t, gh, "list", "me", "--funding", writeFile(t, "github: you\n"), "--no-color")
 
 	if code != 0 || !strings.Contains(out, "✔ identical") {
 		t.Fatalf("expected identical, got code=%d out=%s err=%s", code, out, errOut)
@@ -87,7 +87,7 @@ func TestList_globalFlagOverridesOwnerFile(t *testing.T) {
 }
 
 func TestList_rejectsInvalidGlobal(t *testing.T) {
-	code, _, errOut := run(t, fakeGitHub{}, "list", "me", "--global", writeFile(t, "gihub: me\n"))
+	code, _, errOut := run(t, fakeGitHub{}, "list", "me", "--funding", writeFile(t, "gihub: me\n"))
 	if code != 1 || !strings.Contains(errOut, "unknown key") {
 		t.Fatalf("expected invalid global error, got code=%d err=%q", code, errOut)
 	}
@@ -149,7 +149,7 @@ func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 		"validate": {"Validate a FUNDING.yml file", "Usage:\n  validate FILE"},
 		"list":     {"List an owner's FUNDING.yml files", "Usage:\n  list OWNER", "Flags:", "-diff", "print a diff under each differing file", "-no-color"},
 		"remove":   {"Open pull requests to remove selected repositories", "Usage:\n  remove OWNER", "Flags:", "-all", "-yes", "allow removing from forks"},
-		"apply":    {"Publish default community health files", "Usage:\n  apply OWNER", "Flags:", "-global", "-yes"},
+		"apply":    {"Publish default community health files", "Usage:\n  apply OWNER", "Flags:", "-funding", "-yes"},
 	}
 	for command, wants := range cases {
 		code, out, _ := run(t, nil, command, "-h")
@@ -191,7 +191,7 @@ func slowCommands(t *testing.T) map[string]struct {
 	}{
 		"list":   {[]string{"list", "me"}, "⠋ Scanning me"},
 		"remove": {[]string{"remove", "me", "--all"}, "⠋ Scanning me"},
-		"apply":  {[]string{"apply", "me", "--global", global}, "⠋ Reading me/.github"},
+		"apply":  {[]string{"apply", "me", "--funding", global}, "⠋ Reading me/.github"},
 	}
 }
 

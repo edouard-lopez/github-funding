@@ -52,7 +52,7 @@ If it fails, show the errors, propose a fix, and validate again before going on.
 ## 4. List what exists
 
 ```sh
-github-funding list OWNER --global FUNDING.yml --diff --no-color
+github-funding list OWNER --funding FUNDING.yml --diff --no-color
 ```
 
 Show the output to the user as is. The icons mean:
@@ -77,14 +77,14 @@ If no repository has its own file, say so: the global file already applies every
 Publish before removing anything, so no repository loses its Sponsor button in between.
 
 ```sh
-github-funding apply OWNER --global FUNDING.yml          # preview
+github-funding apply OWNER --funding FUNDING.yml          # preview
 ```
 
 Show the preview and ask: "Apply these changes to OWNER?"
 Only after a clear yes:
 
 ```sh
-github-funding apply OWNER --global FUNDING.yml --yes
+github-funding apply OWNER --funding FUNDING.yml --yes
 ```
 
 A missing `.github` repository is created public, then the file arrives through a ready-for-review pull request.
@@ -106,8 +106,8 @@ For ⚠️ files, point at the `-` lines: what will be lost, such as a project-s
 Preview, confirm, then apply:
 
 ```sh
-github-funding remove OWNER REPO1 REPO2 --global FUNDING.yml        # preview
-github-funding remove OWNER REPO1 REPO2 --global FUNDING.yml --yes  # after a yes
+github-funding remove OWNER REPO1 REPO2 --funding FUNDING.yml        # preview
+github-funding remove OWNER REPO1 REPO2 --funding FUNDING.yml --yes  # after a yes
 ```
 
 Use `--all` instead of repository names when the user chose all of them.

@@ -34,10 +34,10 @@ func (s *sources) add(target, from string) {
 	*s = append(*s, source{target: target, from: from})
 }
 
-// addHealthFlags defines --global and one flag per community health file.
+// addHealthFlags defines --funding and one flag per community health file.
 func addHealthFlags(flags *flag.FlagSet) *sources {
 	s := &sources{}
-	flags.Func("global", "`FILE|URL` to publish as "+scan.GlobalPath, func(from string) error {
+	flags.Func("funding", "`FILE|URL` to publish as "+scan.GlobalPath, func(from string) error {
 		s.add(scan.GlobalPath, from)
 		return nil
 	})

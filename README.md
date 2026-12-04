@@ -84,14 +84,14 @@ github-funding validate FUNDING.yml
 
 ```sh
 github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
-github-funding list <OWNER> --global FUNDING.yml --diff # compares with your file
+github-funding list <OWNER> --funding FUNDING.yml --diff # compares with your file
 ```
 
 ##### `list` flags
 
 | flag | description |
 | ---- | ----------- |
-| `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
+| `--funding FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
 | `--diff` | Print a diff under each differing file: red `-` lines the repository loses, green `+` lines the global file brings. |
 | `--forks` | Compare forks instead of skipping them; they keep their 🔀 marker. |
 | `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
@@ -101,20 +101,21 @@ github-funding list <OWNER> --global FUNDING.yml --diff # compares with your fil
 > Publish your `FUNDING.yml` and other [default community health files][health] to the owner's `.github` repository (preview, then apply)
 
 ```sh
-github-funding apply <OWNER> --global FUNDING.yml # dry-run
-github-funding apply <OWNER> --global FUNDING.yml --yes
+github-funding apply <OWNER> --funding FUNDING.yml # dry-run
+github-funding apply <OWNER> --funding FUNDING.yml --yes
 github-funding apply <OWNER> --security SECURITY.md \
   --issue-template bug.yml --issue-template https://example.com/config.yml
 ```
 
 Each flag takes a local file or an http(s) URL, and at least one is required.
+`--funding` replaces `--global`, which still works in `list`, `apply` and `remove` but prints a deprecation warning.
 Unchanged files are skipped; the others share one pull request.
 
 ##### `apply` flags
 
 | flag | publishes |
 | ---- | --------- |
-| `--global FILE\|URL` | `.github/FUNDING.yml`, after validating it |
+| `--funding FILE\|URL` | `.github/FUNDING.yml`, after validating it |
 | `--accessibility FILE\|URL` | `.github/ACCESSIBILITY.md` |
 | `--code-of-conduct FILE\|URL` | `.github/CODE_OF_CONDUCT.md` |
 | `--contributing FILE\|URL` | `.github/CONTRIBUTING.md` |
@@ -139,7 +140,7 @@ github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 
 | flag | description |
 | ---- | ----------- |
-| `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
+| `--funding FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
 | `--all` | Remove every `FUNDING.yml` that is not archived or a skipped fork. |
 | `--forks` | Allow removing from forks. |
 | `--yes` | Apply the changes; without it, this command only previews them. |
