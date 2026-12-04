@@ -84,7 +84,7 @@ func TestApply_requiresAFile(t *testing.T) {
 func TestApply_proposesUpdatedGlobal(t *testing.T) {
 	global := writeFile(t, "github: [me, you]\n")
 
-	code, _, errOut, changer := runChange(t, withGlobalAndOther(), "apply", "me", "--global", global, "--yes")
+	code, _, errOut, changer := runChange(t, withGlobalAndOther(), "apply", "me", "--funding", global, "--yes")
 
 	if code != 0 {
 		t.Fatalf("expected success, got %d: %s", code, errOut)
@@ -143,7 +143,7 @@ func TestApply_validatesAGlobalURL(t *testing.T) {
 	}))
 	defer server.Close()
 
-	code, _, errOut, _ := runChange(t, withGlobalAndOther(), "apply", "me", "--global", server.URL+"/FUNDING.yml")
+	code, _, errOut, _ := runChange(t, withGlobalAndOther(), "apply", "me", "--funding", server.URL+"/FUNDING.yml")
 
 	if code != 1 || !strings.Contains(errOut, `unknown key "gihub"`) {
 		t.Fatalf("expected a validation error, got code=%d err=%q", code, errOut)
@@ -163,7 +163,7 @@ func TestApply_helpListsAFlagPerHealthFile(t *testing.T) {
 func TestApply_inSyncDoesNothing(t *testing.T) {
 	global := writeFile(t, "github: me\n")
 
-	code, out, _, changer := runChange(t, withGlobalAndOther(), "apply", "me", "--global", global, "--yes")
+	code, out, _, changer := runChange(t, withGlobalAndOther(), "apply", "me", "--funding", global, "--yes")
 
 	if code != 0 || len(changer.calls) != 0 || !strings.Contains(out, "nothing to do") {
 		t.Fatalf("expected no change, got code=%d calls=%v out=%q", code, changer.calls, out)
@@ -173,7 +173,7 @@ func TestApply_inSyncDoesNothing(t *testing.T) {
 func TestRemove_globalFlagReplacesMissingOwnerFile(t *testing.T) {
 	gh := fakeGitHub{files: map[string]string{"other/FUNDING.yml": "github: you\n"}}
 
-	code, out, errOut, _ := runChange(t, gh, "remove", "me", "--all", "--global", writeFile(t, "github: you\n"))
+	code, out, errOut, _ := runChange(t, gh, "remove", "me", "--all", "--funding", writeFile(t, "github: you\n"))
 
 	if code != 0 || !strings.Contains(out, "would open PR on me/other deleting FUNDING.yml") {
 		t.Fatalf("expected a removal preview, got code=%d out=%q err=%q", code, out, errOut)
@@ -187,7 +187,7 @@ func TestChanges_highlightRepositoriesWhenColored(t *testing.T) {
 		want string
 	}{
 		"remove in red":  {[]string{"remove", "me", "other"}, "on \x1b[31mme/other\x1b[0m deleting"},
-		"apply in green": {[]string{"apply", "me", "--global", global}, "on \x1b[32mme/.github\x1b[0m writing"},
+		"apply in green": {[]string{"apply", "me", "--funding", global}, "on \x1b[32mme/.github\x1b[0m writing"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -200,5 +200,33 @@ func TestChanges_highlightRepositoriesWhenColored(t *testing.T) {
 				t.Fatalf("missing %q in:\n%q", tc.want, stdout.String())
 			}
 		})
+	}
+}
+
+func TestGlobalFlag_isADeprecatedAliasOfFunding(t *testing.T) {
+	for _, args := range [][]string{
+		{"list", "me", "--global", writeFile(t, "github: you\n")},
+		{"remove", "me", "--all", "--global", writeFile(t, "github: you\n")},
+		{"apply", "me", "--global", writeFile(t, "github: [me, you]\n")},
+	} {
+		t.Run(args[0], func(t *testing.T) {
+			code, out, errOut, _ := runChange(t, withGlobalAndOther(), args...)
+
+			if code != 0 || !strings.Contains(out, "other") && args[0] != "apply" {
+				t.Fatalf("expected --global to work, got code=%d out=%q err=%q", code, out, errOut)
+			}
+			if !strings.Contains(errOut, "--global is deprecated, use --funding") {
+				t.Fatalf("expected a deprecation warning, got %q", errOut)
+			}
+		})
+	}
+}
+
+func TestGlobalFlag_isHiddenFromHelp(t *testing.T) {
+	for _, command := range []string{"list", "remove", "apply"} {
+		_, out, _, _ := runChange(t, nil, command, "-h")
+		if strings.Contains(out, "-global") || !strings.Contains(out, "-funding") {
+			t.Errorf("%s -h must show --funding only:\n%s", command, out)
+		}
 	}
 }
