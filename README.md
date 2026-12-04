@@ -1,5 +1,7 @@
 # github-funding
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/edouard-lopez/github-funding.svg)](https://pkg.go.dev/github.com/edouard-lopez/github-funding)
+
 > Show a **Sponsor** button on every repository of a GitHub user or organization with a single `FUNDING.yml`.
 
 GitHub reads a default `FUNDING.yml` from the owner's public `.github` repository.
@@ -26,7 +28,9 @@ See GitHub's [FUNDING.yml format][funding].
 
 ## Install
 
-Requires Go and an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
+Requires an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
+
+Download the binary for your system from the [latest release](https://github.com/edouard-lopez/github-funding/releases/latest), or build it with Go:
 
 ```sh
 go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest

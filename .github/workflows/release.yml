@@ -11,8 +11,40 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: googleapis/release-please-action@v5
+        id: release
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # Runs here: a tag pushed by release-please's GITHUB_TOKEN triggers no other workflow.
+  binaries:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # GoReleaser reads the tags
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pkg-go-dev:
+    needs: [release-please, binaries]
+    runs-on: ubuntu-latest
+    steps:
+      # Fetching the version through the Go proxy makes pkg.go.dev index it.
+      - run: curl --fail --silent --show-error "https://proxy.golang.org/github.com/${GITHUB_REPOSITORY}/@v/${TAG}.info"
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
