@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/edouard-lopez/github-funding/internal/ansi"
 	"github.com/edouard-lopez/github-funding/internal/funding"
 	"github.com/edouard-lopez/github-funding/internal/plan"
 	"github.com/edouard-lopez/github-funding/internal/scan"
@@ -121,7 +122,7 @@ func TestPreview_describesActionsWithoutChangingGitHub(t *testing.T) {
 	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
 	var out bytes.Buffer
 
-	plan.Preview(actions, &out)
+	plan.Preview(actions, plan.Output{Writer: &out})
 
 	for _, want := range []string{"[dry-run]", "create public repository me/.github", "open PR on me/.github"} {
 		if !strings.Contains(out.String(), want) {
@@ -135,7 +136,7 @@ func TestRun_appliesActionsInOrder(t *testing.T) {
 	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
 	var out bytes.Buffer
 
-	if err := plan.Run(changer, actions, &out); err != nil {
+	if err := plan.Run(changer, actions, plan.Output{Writer: &out}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -151,8 +152,8 @@ func TestRun_appliesActionsInOrder(t *testing.T) {
 func TestPreviewAndRun_reportNothingToDo(t *testing.T) {
 	var preview, run bytes.Buffer
 
-	plan.Preview(nil, &preview)
-	if err := plan.Run(&fakeChanger{}, nil, &run); err != nil {
+	plan.Preview(nil, plan.Output{Writer: &preview})
+	if err := plan.Run(&fakeChanger{}, nil, plan.Output{Writer: &run}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -175,5 +176,63 @@ func TestKind_values(t *testing.T) {
 		if tc.got != tc.want {
 			t.Errorf("expected %q, got %q", tc.want, tc.got)
 		}
+	}
+}
+
+func colored(out *bytes.Buffer) plan.Output {
+	return plan.Output{Writer: out, Painter: ansi.Painter{Enabled: true}}
+}
+
+func TestPreview_highlightsRemovalsInRedAndAdditionsInGreen(t *testing.T) {
+	removals, _ := plan.Removals(scanned(), plan.Selection{Repos: []string{"other"}})
+	additions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
+	var out bytes.Buffer
+
+	plan.Preview(removals, colored(&out))
+	plan.Preview(additions, colored(&out))
+
+	for _, want := range []string{
+		"would open PR on \x1b[31mme/other\x1b[0m deleting FUNDING.yml",
+		"would create public repository \x1b[32mme/.github\x1b[0m",
+		"would open PR on \x1b[32mme/.github\x1b[0m writing .github/FUNDING.yml",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%q", want, out.String())
+		}
+	}
+}
+
+func TestRun_highlightsTargets(t *testing.T) {
+	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
+	var out bytes.Buffer
+
+	if err := plan.Run(&fakeChanger{}, actions, colored(&out)); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		"✔ created \x1b[32mme/.github\x1b[0m",
+		"✔ opened PR on \x1b[32mme/.github\x1b[0m: https://github.com/me/.github/pull/1",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%q", want, out.String())
+		}
+	}
+}
+
+type failingChanger struct{ fakeChanger }
+
+func (failingChanger) ProposeChange(string, string, plan.Change) (string, error) {
+	return "", errors.New("boom")
+}
+
+func TestRun_errorsStayPlain(t *testing.T) {
+	removals, _ := plan.Removals(scanned(), plan.Selection{Repos: []string{"other"}})
+	var out bytes.Buffer
+
+	err := plan.Run(&failingChanger{}, removals, colored(&out))
+
+	if err == nil || strings.Contains(err.Error(), "\x1b[") || !strings.Contains(err.Error(), "me/other") {
+		t.Fatalf("expected a plain error naming me/other, got %q", err)
 	}
 }
