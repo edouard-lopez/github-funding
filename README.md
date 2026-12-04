@@ -98,21 +98,41 @@ github-funding list <OWNER> --global FUNDING.yml --diff # compares with your fil
 
 #### `apply` command
 
-> Publish given `FUNDING.yml` as the owner's global (preview, then apply)
+> Publish your `FUNDING.yml` and other [default community health files][health] to the owner's `.github` repository (preview, then apply)
 
 ```sh
 github-funding apply <OWNER> --global FUNDING.yml # dry-run
 github-funding apply <OWNER> --global FUNDING.yml --yes
+github-funding apply <OWNER> --security SECURITY.md \
+  --issue-template bug.yml --issue-template https://example.com/config.yml
 ```
+
+Each flag takes a local file or an http(s) URL, and at least one is required.
+Unchanged files are skipped; the others share one pull request.
 
 #### `apply` flags
 
+<<<<<<< HEAD
 Each flag takes a local file or an http(s) URL, and at least one is required.
 Unchanged files are skipped; the others share one pull request.
 
 | flag | description |
 | ---- | ----------- |
 | `--global FILE` | **Required.** Publish `FILE` as the owner's `.github/FUNDING.yml`. |
+=======
+| flag | publishes |
+| ---- | --------- |
+| `--global FILE\|URL` | `.github/FUNDING.yml`, after validating it |
+| `--accessibility FILE\|URL` | `.github/ACCESSIBILITY.md` |
+| `--code-of-conduct FILE\|URL` | `.github/CODE_OF_CONDUCT.md` |
+| `--contributing FILE\|URL` | `.github/CONTRIBUTING.md` |
+| `--security FILE\|URL` | `.github/SECURITY.md` |
+| `--support FILE\|URL` | `.github/SUPPORT.md` |
+| `--vulnerability-report FILE\|URL` | `.github/VULNERABILITY_REPORT.yml` |
+| `--pull-request-template FILE\|URL` | `.github/pull_request_template.md` |
+| `--issue-template FILE\|URL` | `.github/ISSUE_TEMPLATE/` under its file name, `config.yml` included (repeatable) |
+| `--discussion-template FILE\|URL` | `.github/DISCUSSION_TEMPLATE/` under its file name (repeatable) |
+>>>>>>> 102780c (docs: describe the community health file flags of apply)
 | `--yes` | Apply the changes; without it, this command only previews them. |
 
 #### `remove` command
@@ -153,4 +173,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this pr
 
 ## License [MIT](LICENSE)
 
+[health]: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
 [funding]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
