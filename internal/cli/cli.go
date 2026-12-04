@@ -360,8 +360,15 @@ func parseInterspersed(flags *flag.FlagSet, args []string) ([]string, error) {
 	}
 }
 
-// version is the module version for `go install`ed binaries, "(devel)" otherwise.
+// releaseVersion is set by GoReleaser with -ldflags "-X", whose builds the
+// Go toolchain does not stamp with the module version.
+var releaseVersion string
+
+// version is the release or `go install`ed module version, "(devel)" otherwise.
 func version() string {
+	if releaseVersion != "" {
+		return releaseVersion
+	}
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
 		return info.Main.Version
 	}
