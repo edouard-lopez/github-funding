@@ -223,3 +223,29 @@ func TestScan_diffShowsWhatTheGlobalFileChanges(t *testing.T) {
 			result.Rows[0].Diff.Text, want)
 	}
 }
+
+func TestReadGlobalFiles_returnsOnlyTheFilesPresent(t *testing.T) {
+	gh := fakeGitHub{files: map[string]string{".github/.github/CODE_OF_CONDUCT.md": "be kind\n"}}
+
+	files, err := scan.ReadGlobalFiles(gh, "me", []string{".github/CODE_OF_CONDUCT.md", ".github/SECURITY.md"})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 || string(files[".github/CODE_OF_CONDUCT.md"]) != "be kind\n" {
+		t.Fatalf("expected only the code of conduct, got %q", files)
+	}
+}
+
+type unreadableGitHub struct{ fakeGitHub }
+
+func (unreadableGitHub) GetFile(string, string, string) ([]byte, bool, error) {
+	return nil, false, errors.New("boom")
+}
+
+func TestReadGlobalFiles_reportsReadErrors(t *testing.T) {
+	gh := unreadableGitHub{}
+	if _, err := scan.ReadGlobalFiles(gh, "me", []string{".github/SECURITY.md"}); err == nil {
+		t.Fatal("expected the read error")
+	}
+}
