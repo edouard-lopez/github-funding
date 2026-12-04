@@ -3,6 +3,7 @@ package cli_test
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -178,28 +179,50 @@ func TestUsagePointsToCommandHelp(t *testing.T) {
 	}
 }
 
-func TestList_reportsTimeSpentOnStderr(t *testing.T) {
-	gh := fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": "github: me\n"}}
-
-	code, out, errOut := run(t, gh, "list", "me")
-
-	if code != 0 || !strings.Contains(errOut, "⏱ listed in ") || strings.Contains(out, "⏱") {
-		t.Fatalf("expected the time spent on stderr only, got code=%d out=%q err=%q", code, out, errOut)
+// slowCommands are the commands that call GitHub, with the spinner each one shows.
+func slowCommands(t *testing.T) map[string]struct {
+	args    []string
+	spinner string
+} {
+	global := writeFile(t, "github: [me, you]\n")
+	return map[string]struct {
+		args    []string
+		spinner string
+	}{
+		"list":   {[]string{"list", "me"}, "⠋ Scanning me"},
+		"remove": {[]string{"remove", "me", "--all"}, "⠋ Scanning me"},
+		"apply":  {[]string{"apply", "me", "--global", global}, "⠋ Reading me/.github"},
 	}
 }
 
-func TestList_spinnerOnlyWithProgress(t *testing.T) {
-	gh := fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": "github: me\n"}}
-	for progress, want := range map[bool]bool{true: true, false: false} {
-		var stdout, stderr bytes.Buffer
+func TestSlowCommands_reportTimeSpentOnStderr(t *testing.T) {
+	for name, tc := range slowCommands(t) {
+		t.Run(name, func(t *testing.T) {
+			code, out, errOut, _ := runChange(t, withGlobalAndOther(), tc.args...)
 
-		cli.Run([]string{"list", "me"}, cli.Env{GitHub: gh, Stdout: &stdout, Stderr: &stderr, Progress: progress})
+			if code != 0 || !strings.Contains(errOut, "⏱ "+name+" took ") || strings.Contains(out, "⏱") {
+				t.Fatalf("expected the time spent on stderr only, got code=%d out=%q err=%q", code, out, errOut)
+			}
+		})
+	}
+}
 
-		if got := strings.Contains(stderr.String(), "⠋ Scanning me"); got != want {
-			t.Errorf("progress=%v: expected spinner=%v in stderr %q", progress, want, stderr.String())
-		}
-		if strings.Contains(stdout.String(), "⠋") {
-			t.Errorf("the spinner must never reach stdout: %q", stdout.String())
+func TestSlowCommands_spinOnlyWithProgress(t *testing.T) {
+	for name, tc := range slowCommands(t) {
+		for _, progress := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s progress=%v", name, progress), func(t *testing.T) {
+				var stdout, stderr bytes.Buffer
+				env := cli.Env{GitHub: withGlobalAndOther(), Changer: &fakeChanger{}, Stdout: &stdout, Stderr: &stderr, Progress: progress}
+
+				cli.Run(tc.args, env)
+
+				if got := strings.Contains(stderr.String(), tc.spinner); got != progress {
+					t.Errorf("expected spinner %q=%v in stderr %q", tc.spinner, progress, stderr.String())
+				}
+				if strings.Contains(stdout.String(), "⠋") {
+					t.Errorf("the spinner must never reach stdout: %q", stdout.String())
+				}
+			})
 		}
 	}
 }
