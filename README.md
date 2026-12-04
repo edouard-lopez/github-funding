@@ -1,5 +1,7 @@
 # github-funding
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/edouard-lopez/github-funding.svg)](https://pkg.go.dev/github.com/edouard-lopez/github-funding)
+
 > Show a **Sponsor** button on every repository of a GitHub user or organization with a single `FUNDING.yml`.
 
 ![banner: Fund your work. Build what Matters. (credit: GitHub)](https://github.githubassets.com/images/modules/site/social-cards/sponsors.png)
@@ -21,7 +23,7 @@
     - [`list` command](#list-command)
       - [`list` flags](#list-flags)
     - [`apply` command](#apply-command)
-      - [`apply` flags](#apply-flags)
+    - [`apply` flags](#apply-flags)
     - [`remove` command](#remove-command)
       - [`remove` flags](#remove-flags)
     - [Informational commands](#informational-commands)
@@ -32,7 +34,9 @@
 
 ## Install
 
-**Requires**: Go and an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
+**Requires**: an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
+
+Download the binary for your system from the [latest release](https://github.com/edouard-lopez/github-funding/releases/latest), or build it with Go:
 
 ```sh
 go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
@@ -101,14 +105,10 @@ github-funding apply <OWNER> --global FUNDING.yml # dry-run
 github-funding apply <OWNER> --global FUNDING.yml --yes
 ```
 
-<<<<<<< HEAD
 #### `apply` flags
-=======
+
 Each flag takes a local file or an http(s) URL, and at least one is required.
 Unchanged files are skipped; the others share one pull request.
-
-##### `apply` flags
->>>>>>> ac7242e (docs: update readme add visual)
 
 | flag | description |
 | ---- | ----------- |
