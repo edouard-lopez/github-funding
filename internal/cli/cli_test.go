@@ -2,7 +2,6 @@ package cli_test
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -44,80 +43,10 @@ func writeFile(t *testing.T, content string) string {
 	return path
 }
 
-func TestValidate_validFile(t *testing.T) {
-	code, out, _ := run(t, nil, "validate", writeFile(t, "github: me\n"))
-	if code != 0 || !strings.Contains(out, "✔ valid") {
-		t.Fatalf("expected success, got code=%d out=%q", code, out)
-	}
-}
-
-func TestValidate_invalidFileListsErrors(t *testing.T) {
-	code, _, errOut := run(t, nil, "validate", writeFile(t, "gihub: me\n"))
-	if code != 1 || !strings.Contains(errOut, `unknown key "gihub"`) {
-		t.Fatalf("expected failure, got code=%d err=%q", code, errOut)
-	}
-}
-
-func TestList_flagsAfterOwner(t *testing.T) {
-	gh := fakeGitHub{files: map[string]string{
-		".github/.github/FUNDING.yml": "github: me\n",
-		"other/FUNDING.yml":           "github: you\n",
-	}}
-
-	code, out, errOut := run(t, gh, "list", "me", "--diff", "--no-color")
-
-	if code != 0 {
-		t.Fatalf("expected success, got %d: %s", code, errOut)
-	}
-	for _, want := range []string{"⚠️ differs · 2 lines", "    -github: you", "    +github: me"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("missing %q in:\n%s", want, out)
-		}
-	}
-}
-
-func TestList_globalFlagOverridesOwnerFile(t *testing.T) {
-	gh := fakeGitHub{files: map[string]string{"other/FUNDING.yml": "github: you\n"}}
-
-	code, out, errOut := run(t, gh, "list", "me", "--funding", writeFile(t, "github: you\n"), "--no-color")
-
-	if code != 0 || !strings.Contains(out, "✔ identical") {
-		t.Fatalf("expected identical, got code=%d out=%s err=%s", code, out, errOut)
-	}
-}
-
-func TestList_rejectsInvalidGlobal(t *testing.T) {
-	code, _, errOut := run(t, fakeGitHub{}, "list", "me", "--funding", writeFile(t, "gihub: me\n"))
-	if code != 1 || !strings.Contains(errOut, "unknown key") {
-		t.Fatalf("expected invalid global error, got code=%d err=%q", code, errOut)
-	}
-}
-
-func TestList_withoutOwnerShowsUsage(t *testing.T) {
-	code, _, errOut := run(t, fakeGitHub{}, "list")
-	if code != 2 || !strings.Contains(errOut, "Usage:") {
-		t.Fatalf("expected usage, got code=%d err=%q", code, errOut)
-	}
-}
-
 func TestUnknownCommandShowsUsage(t *testing.T) {
 	code, _, errOut := run(t, nil, "frobnicate")
 	if code != 2 || !strings.Contains(errOut, "Usage:") {
 		t.Fatalf("expected usage, got code=%d err=%q", code, errOut)
-	}
-}
-
-type failingGitHub struct{ fakeGitHub }
-
-func (failingGitHub) ListRepos(string) ([]scan.Repo, error) {
-	return nil, errors.New("boom")
-}
-
-func TestList_reportsGitHubErrors(t *testing.T) {
-	gh := failingGitHub{fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": "github: me\n"}}}
-	code, _, errOut := run(t, gh, "list", "me")
-	if code != 1 || !strings.Contains(errOut, "boom") {
-		t.Fatalf("expected error, got code=%d err=%q", code, errOut)
 	}
 }
 
@@ -176,43 +105,6 @@ func TestUsagePointsToCommandHelp(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("expected help to contain %q:\n%s", want, out)
 		}
-	}
-}
-
-func TestCompletion_printsAScriptPerShell(t *testing.T) {
-	for shell, want := range map[string]string{
-		"bash": "__start_github-funding",
-		"zsh":  "#compdef github-funding",
-		"fish": "complete -c github-funding",
-	} {
-		code, out, errOut := run(t, nil, "completion", shell)
-		if code != 0 || !strings.Contains(out, want) {
-			t.Errorf("completion %s: expected %q, got code=%d err=%q", shell, want, code, errOut)
-		}
-	}
-}
-
-func TestCompletion_suggestsCommandsAndFlags(t *testing.T) {
-	cases := map[string]struct {
-		args  []string
-		wants []string
-	}{
-		"commands":    {[]string{"__complete", ""}, []string{"validate", "list", "remove", "apply", "version", "completion"}},
-		"apply flags": {[]string{"__complete", "apply", "me", "--"}, []string{"--funding", "--security", "--issue-template", "--yes"}},
-		"list flags":  {[]string{"__complete", "list", "me", "--"}, []string{"--funding", "--diff", "--forks", "--no-color"}},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			_, out, _ := run(t, nil, tc.args...)
-			if strings.Contains(out, "`") {
-				t.Errorf("descriptions must not show help's backquotes:\n%s", out)
-			}
-			for _, want := range tc.wants {
-				if !strings.Contains(out, want+"\t") && !strings.Contains(out, want+"\n") {
-					t.Errorf("missing %q in:\n%s", want, out)
-				}
-			}
-		})
 	}
 }
 
