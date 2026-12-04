@@ -22,12 +22,14 @@ The tool publishes that global file and removes redundant per-repository copies.
 ## Commands
 
 ```sh
-gofmt -l .        # must print nothing
-go vet ./...
+golangci-lint run   # vet, staticcheck, gofmt and more, see .golangci.yml
+go mod tidy -diff   # must print nothing
 go test -race ./...
+govulncheck ./...
 ```
 
-CI runs the same three checks on every pull request.
+CI runs the same checks on every pull request (`.github/workflows/ci.yml`).
+Releases come from Conventional Commits: release-please opens a release PR with the next version and `CHANGELOG.md`.
 
 ## Conventions
 
@@ -54,6 +56,6 @@ Keep these unless the maintainer changes them:
 
 ## Gotchas
 
-- This repository uses **SHA-256** object IDs. `actions/checkout` cannot fetch it, so CI checks out with plain `git fetch` (see `.github/workflows/test.yml`).
+- This repository uses **SHA-256** object IDs. Only `actions/checkout@v7` or later fetches it: actions that check out on their own, such as `govulncheck-action`, need `repo-checkout: false` (see `.github/workflows/ci.yml`).
 - GitHub's code search only covers default branches and indexed repositories: `list` reads files through the contents API instead.
 - `gh api` exits 1 for every HTTP error. `ghcli.ExecGH` adds `--include` and reads the status line, so a 404 is an `*HTTPError`, never matched by its wording. Paginated calls repeat headers per page and skip this.

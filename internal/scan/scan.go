@@ -41,6 +41,7 @@ type GitHub interface {
 // GlobalState describes the owner's GlobalRepo.
 type GlobalState string
 
+// States of the owner's GlobalRepo.
 const (
 	GlobalMissing   GlobalState = "missing"        // no GlobalRepo: apply creates it
 	GlobalPrivate   GlobalState = "private"        // GlobalRepo is private: GitHub ignores it
