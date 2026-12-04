@@ -177,23 +177,28 @@ func runList(args []string, env Env) error {
 	}
 	owner := positional[0]
 	start := time.Now()
-	stopSpinner := env.startSpinner("Scanning " + owner)
-	result, err := scanOpts.scan(env.GitHub, owner)
-	stopSpinner()
+	result, err := scanOpts.scan(env, owner)
 	if err != nil {
 		return err
 	}
 	report.Render(env.Stdout, result, report.Options{Color: env.Color && !*noColor, ShowDiff: *showDiff})
-	fmt.Fprintln(env.Stderr, "⏱ listed in", spinner.Elapsed(time.Since(start)))
+	env.reportTimeSpent("list", start)
 	return nil
 }
 
-// startSpinner animates message on Stderr when Progress is on.
-func (env Env) startSpinner(message string) (stop func()) {
+// whileSpinning runs work while a spinner shows message on Stderr, when Progress is on.
+func (env Env) whileSpinning(message string, work func() error) error {
 	if !env.Progress {
-		return func() {}
+		return work()
 	}
-	return spinner.Start(env.Stderr, message)
+	stop := spinner.Start(env.Stderr, message)
+	defer stop()
+	return work()
+}
+
+// reportTimeSpent tells on Stderr how long command took since start.
+func (env Env) reportTimeSpent(command string, start time.Time) {
+	fmt.Fprintf(env.Stderr, "⏱ %s took %s\n", command, spinner.Elapsed(time.Since(start)))
 }
 
 func runRemove(args []string, env Env) error {
@@ -209,7 +214,9 @@ func runRemove(args []string, env Env) error {
 	if len(positional) == 0 {
 		return errUsage
 	}
-	result, err := scanOpts.scan(env.GitHub, positional[0])
+	owner := positional[0]
+	start := time.Now()
+	result, err := scanOpts.scan(env, owner)
 	if err != nil {
 		return err
 	}
@@ -217,7 +224,11 @@ func runRemove(args []string, env Env) error {
 	if err != nil {
 		return err
 	}
-	return carryOut(actions, *yes, env)
+	if err := carryOut(actions, *yes, env); err != nil {
+		return err
+	}
+	env.reportTimeSpent("remove", start)
+	return nil
 }
 
 func runApply(args []string, env Env) error {
@@ -237,7 +248,13 @@ func runApply(args []string, env Env) error {
 		return err
 	}
 	owner := positional[0]
-	state, current, err := scan.ReadGlobal(env.GitHub, owner)
+	start := time.Now()
+	var state scan.GlobalState
+	var current []byte
+	err = env.whileSpinning("Reading "+owner+"/"+scan.GlobalRepo, func() (err error) {
+		state, current, err = scan.ReadGlobal(env.GitHub, owner)
+		return err
+	})
 	if err != nil {
 		return err
 	}
@@ -245,7 +262,11 @@ func runApply(args []string, env Env) error {
 	if err != nil {
 		return err
 	}
-	return carryOut(actions, *yes, env)
+	if err := carryOut(actions, *yes, env); err != nil {
+		return err
+	}
+	env.reportTimeSpent("apply", start)
+	return nil
 }
 
 // carryOut applies the actions with --yes, and only previews them otherwise.
@@ -270,13 +291,18 @@ func addScanFlags(flags *flag.FlagSet, forksUsage string) scanFlags {
 	}
 }
 
-// scan reads the --global file, if any, then scans the owner.
-func (f scanFlags) scan(gh scan.GitHub, owner string) (scan.Result, error) {
+// scan reads the --global file, if any, then scans the owner behind a spinner.
+func (f scanFlags) scan(env Env, owner string) (scan.Result, error) {
 	global, err := readOptionalFunding(*f.globalPath)
 	if err != nil {
 		return scan.Result{}, err
 	}
-	return scan.Scan(gh, owner, scan.Options{Global: global, IncludeForks: *f.includeForks})
+	var result scan.Result
+	err = env.whileSpinning("Scanning "+owner, func() (err error) {
+		result, err = scan.Scan(env.GitHub, owner, scan.Options{Global: global, IncludeForks: *f.includeForks})
+		return err
+	})
+	return result, err
 }
 
 func newFlagSet(name string) *flag.FlagSet {
