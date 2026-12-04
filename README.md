@@ -26,6 +26,7 @@
       - [`apply` flags](#apply-flags)
     - [`remove` command](#remove-command)
       - [`remove` flags](#remove-flags)
+    - [Shell completion](#shell-completion)
     - [Informational commands](#informational-commands)
       - [`version` command](#version-command)
       - [`help` command](#help-command)
@@ -76,6 +77,7 @@ Both go to stderr, the spinner only in a terminal, so piping the output stays cl
 
 ```sh
 github-funding validate FUNDING.yml
+github-funding validate https://example.com/FUNDING.yml
 ```
 
 #### `list` command
@@ -91,7 +93,7 @@ github-funding list <OWNER> --global FUNDING.yml --diff # compares with your fil
 
 | flag | description |
 | ---- | ----------- |
-| `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
+| `--global FILE\|URL` | Compare with this file instead of the owner's `.github/FUNDING.yml`. |
 | `--diff` | Print a diff under each differing file: red `-` lines the repository loses, green `+` lines the global file brings. |
 | `--forks` | Compare forks instead of skipping them; they keep their 🔀 marker. |
 | `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
@@ -124,6 +126,7 @@ Unchanged files are skipped; the others share one pull request.
 | `--pull-request-template FILE\|URL` | `.github/pull_request_template.md` |
 | `--issue-template FILE\|URL` | `.github/ISSUE_TEMPLATE/` under its file name, `config.yml` included (repeatable) |
 | `--discussion-template FILE\|URL` | `.github/DISCUSSION_TEMPLATE/` under its file name (repeatable) |
+| `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
 | `--yes` | Apply the changes; without it, this command only previews them. |
 
 #### `remove` command
@@ -139,10 +142,32 @@ github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 
 | flag | description |
 | ---- | ----------- |
-| `--global FILE` | Compare with `FILE` instead of the owner's `.github/FUNDING.yml`. |
+| `--global FILE\|URL` | Compare with this file instead of the owner's `.github/FUNDING.yml`. |
 | `--all` | Remove every `FUNDING.yml` that is not archived or a skipped fork. |
 | `--forks` | Allow removing from forks. |
+| `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
 | `--yes` | Apply the changes; without it, this command only previews them. |
+
+#### Shell completion
+
+`github-funding completion SHELL` prints a completion script for commands and flags, with their descriptions.
+Load it in the current shell, or save it once so every new shell has it:
+
+```sh
+# bash (requires the bash-completion package)
+source <(github-funding completion bash)
+github-funding completion bash > ~/.local/share/bash-completion/completions/github-funding
+
+# zsh (requires compinit in ~/.zshrc)
+source <(github-funding completion zsh)
+github-funding completion zsh > "${fpath[1]}/_github-funding"
+
+# fish
+github-funding completion fish | source
+github-funding completion fish > ~/.config/fish/completions/github-funding.fish
+```
+
+Run `github-funding completion SHELL -h` for more options, including PowerShell.
 
 #### Informational commands
 
@@ -154,7 +179,7 @@ github-funding version
 
 ##### `help` command
 
-> Print the command synopses and descriptions. Alias `help`, `-h`, and `--help`.
+> Print the commands and their descriptions. Alias `-h` and `--help`.
 
 Use `github-funding COMMAND -h` to print usage, description, and flags for `validate`, `list`, `apply`, or `remove`.
 

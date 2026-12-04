@@ -1,13 +1,14 @@
 package cli
 
 import (
-	"flag"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"time"
+
+	"github.com/spf13/pflag"
 
 	"github.com/edouard-lopez/github-funding/internal/health"
 	"github.com/edouard-lopez/github-funding/internal/plan"
@@ -35,21 +36,19 @@ func (s *sources) add(target, from string) {
 }
 
 // addHealthFlags defines --global and one flag per community health file.
-func addHealthFlags(flags *flag.FlagSet) *sources {
+func addHealthFlags(flags *pflag.FlagSet) *sources {
 	s := &sources{}
-	flags.Func("global", "`FILE|URL` to publish as "+scan.GlobalPath, func(from string) error {
+	flags.Var(&argValue{typ: "FILE|URL", onSet: func(from string) {
 		s.add(scan.GlobalPath, from)
-		return nil
-	})
+	}}, "global", "publish as "+scan.GlobalPath)
 	for _, kind := range health.Kinds {
-		usage := "`FILE|URL` to publish as " + kind.Path
+		usage := "publish as " + kind.Path
 		if kind.Repeatable() {
-			usage = "`FILE|URL` to publish in " + kind.Path + " (repeatable)"
+			usage = "publish in " + kind.Path + " (repeatable)"
 		}
-		flags.Func(kind.Flag, usage, func(from string) error {
+		flags.Var(&argValue{typ: "FILE|URL", onSet: func(from string) {
 			s.add(kind.Target(from), from)
-			return nil
-		})
+		}}, kind.Flag, usage)
 	}
 	return s
 }
