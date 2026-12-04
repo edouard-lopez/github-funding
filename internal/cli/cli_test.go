@@ -149,7 +149,7 @@ func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 		"validate": {"Validate a FUNDING.yml file", "Usage:\n  validate FILE"},
 		"list":     {"List an owner's FUNDING.yml files", "Usage:\n  list OWNER", "Flags:", "-diff", "print a diff under each differing file", "-no-color"},
 		"remove":   {"Open pull requests to remove selected repositories", "Usage:\n  remove OWNER", "Flags:", "-all", "-yes", "allow removing from forks"},
-		"apply":    {"Publish a FUNDING.yml as the owner's global file", "Usage:\n  apply OWNER", "Flags:", "-global", "-yes"},
+		"apply":    {"Publish default community health files", "Usage:\n  apply OWNER", "Flags:", "-global", "-yes"},
 	}
 	for command, wants := range cases {
 		code, out, _ := run(t, nil, command, "-h")
@@ -168,7 +168,7 @@ func TestUsagePointsToCommandHelp(t *testing.T) {
 		"  list OWNER",
 		"List an owner's FUNDING.yml files",
 		"Open pull requests to remove selected repositories",
-		"Publish a FUNDING.yml as the owner's global file",
+		"Publish default community health files",
 		"Print the github-funding version",
 		"Show command usage and flag help",
 		"github-funding COMMAND -h",

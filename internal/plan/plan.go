@@ -3,9 +3,11 @@
 package plan
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
+	"path"
 
 	"github.com/edouard-lopez/github-funding/internal/ansi"
 	"github.com/edouard-lopez/github-funding/internal/funding"
@@ -14,6 +16,8 @@ import (
 
 // Branch is the branch every pull request of this tool uses.
 const Branch = "chore/global-funding-yml"
+
+const healthDocs = "https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file"
 
 // ErrNothingSelected means remove got neither repositories nor --all.
 var ErrNothingSelected = errors.New("select repositories to clean, or pass --all")
@@ -115,16 +119,28 @@ func removalActions(owner string, rows []scan.Row) []Action {
 	return actions
 }
 
-// Apply plans the changes that make desired the owner's global FUNDING.yml.
-func Apply(owner string, state scan.GlobalState, current, desired []byte) ([]Action, error) {
-	write := Action{
-		Kind: ProposeChange, Owner: owner, Repo: scan.GlobalRepo,
-		Change: Change{
-			Path: scan.GlobalPath, Content: desired,
-			Title: "chore: set the global FUNDING.yml",
-			Body:  "Show a Sponsor button on every repository without its own FUNDING.yml.",
-		},
+// File is a file to publish in the owner's .github repository.
+type File struct {
+	Path    string // in the .github repository
+	Content []byte // what to publish
+	Current []byte // what the repository has, nil when absent
+}
+
+// upToDate tells whether the repository already has the file. FUNDING.yml
+// compares by platforms and values; other files byte for byte.
+func (f File) upToDate() bool {
+	if f.Current == nil {
+		return false
 	}
+	if f.Path == scan.GlobalPath {
+		return funding.Equivalent(f.Content, f.Current)
+	}
+	return bytes.Equal(f.Content, f.Current)
+}
+
+// Apply plans the changes that publish files in the owner's .github repository.
+func Apply(owner string, state scan.GlobalState, files []File) ([]Action, error) {
+	var actions []Action
 	switch state {
 	case scan.GlobalPrivate:
 		return nil, fmt.Errorf(
@@ -132,13 +148,27 @@ func Apply(owner string, state scan.GlobalState, current, desired []byte) ([]Act
 			owner, scan.GlobalRepo,
 		)
 	case scan.GlobalMissing:
-		return []Action{{Kind: CreateRepo, Owner: owner, Repo: scan.GlobalRepo}, write}, nil
-	case scan.GlobalPresent:
-		if funding.Equivalent(desired, current) {
-			return nil, nil
+		actions = append(actions, Action{Kind: CreateRepo, Owner: owner, Repo: scan.GlobalRepo})
+	}
+	for _, file := range files {
+		if !file.upToDate() {
+			actions = append(actions, publish(owner, file))
 		}
 	}
-	return []Action{write}, nil
+	return actions, nil
+}
+
+func publish(owner string, file File) Action {
+	name := path.Base(file.Path)
+	return Action{
+		Kind: ProposeChange, Owner: owner, Repo: scan.GlobalRepo,
+		Change: Change{
+			Path: file.Path, Content: file.Content,
+			Title: "chore: set the default " + name,
+			Body: fmt.Sprintf("GitHub uses this %s in every repository of %s without its own. "+
+				"See [default community health files](%s).", name, owner, healthDocs),
+		},
+	}
 }
 
 // Output is where a plan prints, and how it colors repository names.

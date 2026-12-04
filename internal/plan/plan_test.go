@@ -70,6 +70,15 @@ func TestRemovals_requiresASelection(t *testing.T) {
 	}
 }
 
+// globalFunding is the FUNDING.yml to publish, over the current one ("" when absent).
+func globalFunding(content, current string) plan.File {
+	file := plan.File{Path: scan.GlobalPath, Content: []byte(content)}
+	if current != "" {
+		file.Current = []byte(current)
+	}
+	return file
+}
+
 func TestApply(t *testing.T) {
 	desired := []byte("github: me\n")
 	cases := map[string]struct {
@@ -86,7 +95,7 @@ func TestApply(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			actions, err := plan.Apply("me", tc.state, tc.current, desired)
+			actions, err := plan.Apply("me", tc.state, []plan.File{{Path: scan.GlobalPath, Content: desired, Current: tc.current}})
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("unexpected error %v", err)
 			}
@@ -119,7 +128,7 @@ func (f *fakeChanger) ProposeChange(owner, repo string, change plan.Change) (str
 }
 
 func TestPreview_describesActionsWithoutChangingGitHub(t *testing.T) {
-	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
+	actions, _ := plan.Apply("me", scan.GlobalMissing, []plan.File{globalFunding("github: me\n", "")})
 	var out bytes.Buffer
 
 	plan.Preview(actions, plan.Output{Writer: &out})
@@ -133,7 +142,7 @@ func TestPreview_describesActionsWithoutChangingGitHub(t *testing.T) {
 
 func TestRun_appliesActionsInOrder(t *testing.T) {
 	changer := &fakeChanger{}
-	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
+	actions, _ := plan.Apply("me", scan.GlobalMissing, []plan.File{globalFunding("github: me\n", "")})
 	var out bytes.Buffer
 
 	if err := plan.Run(changer, actions, plan.Output{Writer: &out}); err != nil {
@@ -185,7 +194,7 @@ func colored(out *bytes.Buffer) plan.Output {
 
 func TestPreview_highlightsRemovalsInRedAndAdditionsInGreen(t *testing.T) {
 	removals, _ := plan.Removals(scanned(), plan.Selection{Repos: []string{"other"}})
-	additions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
+	additions, _ := plan.Apply("me", scan.GlobalMissing, []plan.File{globalFunding("github: me\n", "")})
 	var out bytes.Buffer
 
 	plan.Preview(removals, colored(&out))
@@ -203,7 +212,7 @@ func TestPreview_highlightsRemovalsInRedAndAdditionsInGreen(t *testing.T) {
 }
 
 func TestRun_highlightsTargets(t *testing.T) {
-	actions, _ := plan.Apply("me", scan.GlobalMissing, nil, []byte("github: me\n"))
+	actions, _ := plan.Apply("me", scan.GlobalMissing, []plan.File{globalFunding("github: me\n", "")})
 	var out bytes.Buffer
 
 	if err := plan.Run(&fakeChanger{}, actions, colored(&out)); err != nil {
@@ -234,5 +243,26 @@ func TestRun_errorsStayPlain(t *testing.T) {
 
 	if err == nil || strings.Contains(err.Error(), "\x1b[") || !strings.Contains(err.Error(), "me/other") {
 		t.Fatalf("expected a plain error naming me/other, got %q", err)
+	}
+}
+
+func TestApply_publishesEveryFileThatChanges(t *testing.T) {
+	files := []plan.File{
+		globalFunding("github: [me]\n", "github: me # same platforms\n"),
+		{Path: ".github/CODE_OF_CONDUCT.md", Content: []byte("be kind\n"), Current: []byte("be kind\n")},
+		{Path: ".github/SECURITY.md", Content: []byte("mail me\n"), Current: []byte("old\n")},
+		{Path: ".github/ISSUE_TEMPLATE/bug.yml", Content: []byte("name: Bug\n")},
+	}
+
+	actions, err := plan.Apply("me", scan.GlobalPresent, files)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(targets(actions), ","); got != ".github/.github/SECURITY.md,.github/.github/ISSUE_TEMPLATE/bug.yml" {
+		t.Fatalf("expected only the changed files, got %s", got)
+	}
+	if title := actions[0].Change.Title; title != "chore: set the default SECURITY.md" {
+		t.Errorf("unexpected title %q", title)
 	}
 }

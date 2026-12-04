@@ -28,7 +28,7 @@ var synopses = []struct {
 	{"validate", "FILE", "Validate a FUNDING.yml file against GitHub's documented format."},
 	{"list", "OWNER [--global FILE] [--diff] [--forks] [--no-color]", "List an owner's FUNDING.yml files and compare them with the global file."},
 	{"remove", "OWNER (REPO... | --all) [--global FILE] [--forks] [--yes]", "Open pull requests to remove selected repositories' redundant FUNDING.yml files."},
-	{"apply", "OWNER --global FILE [--yes]", "Publish a FUNDING.yml as the owner's global file."},
+	{"apply", "OWNER --FLAG FILE|URL... [--yes]", "Publish default community health files, such as FUNDING.yml, to OWNER/.github."},
 	{"version", "", "Print the github-funding version."},
 	{"help", "", "Show command usage and flag help."},
 }
@@ -234,32 +234,31 @@ func runRemove(args []string, env Env) error {
 
 func runApply(args []string, env Env) error {
 	flags := newFlagSet("apply")
-	globalPath := flags.String("global", "", "`FILE` to publish as the owner's .github/FUNDING.yml (required)")
+	sources := addHealthFlags(flags)
 	yes := flags.Bool("yes", false, "apply the changes instead of previewing them")
 
 	positional, err := parseArgs(flags, args)
 	if err != nil {
 		return err
 	}
-	if len(positional) != 1 || *globalPath == "" {
+	if len(positional) != 1 || len(*sources) == 0 {
 		return errUsage
 	}
-	desired, err := readValidFunding(*globalPath)
+	files, err := sources.read()
 	if err != nil {
 		return err
 	}
 	owner := positional[0]
 	start := time.Now()
 	var state scan.GlobalState
-	var current []byte
-	err = env.whileSpinning("Reading "+owner+"/"+scan.GlobalRepo, func() (err error) {
-		state, current, err = scan.ReadGlobal(env.GitHub, owner)
+	err = env.whileSpinning("Reading "+owner+"/"+scan.GlobalRepo, func() error {
+		state, err = readCurrent(env.GitHub, owner, files)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	actions, err := plan.Apply(owner, state, current, desired)
+	actions, err := plan.Apply(owner, state, files)
 	if err != nil {
 		return err
 	}
@@ -268,6 +267,24 @@ func runApply(args []string, env Env) error {
 	}
 	env.reportTimeSpent("apply", start)
 	return nil
+}
+
+// readCurrent fills each file's Current from the owner's .github repository,
+// when it is public.
+func readCurrent(gh scan.GitHub, owner string, files []plan.File) (scan.GlobalState, error) {
+	state, _, err := scan.ReadGlobal(gh, owner)
+	if err != nil || state == scan.GlobalMissing || state == scan.GlobalPrivate {
+		return state, err
+	}
+	paths := make([]string, len(files))
+	for i, file := range files {
+		paths[i] = file.Path
+	}
+	current, err := scan.ReadGlobalFiles(gh, owner, paths)
+	for i := range files {
+		files[i].Current = current[files[i].Path]
+	}
+	return state, err
 }
 
 // carryOut applies the actions with --yes, and only previews them otherwise.
@@ -364,8 +381,15 @@ func readValidFunding(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if errs := funding.Validate(content); len(errs) > 0 {
-		return nil, fmt.Errorf("%s is not a valid FUNDING.yml: %w", path, errors.Join(errs...))
+	if err := validateFunding(path, content); err != nil {
+		return nil, err
 	}
 	return content, nil
+}
+
+func validateFunding(from string, content []byte) error {
+	if errs := funding.Validate(content); len(errs) > 0 {
+		return fmt.Errorf("%s is not a valid FUNDING.yml: %w", from, errors.Join(errs...))
+	}
+	return nil
 }
