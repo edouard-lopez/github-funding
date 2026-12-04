@@ -1,4 +1,3 @@
-// Command github-funding lists and syncs FUNDING.yml files of a GitHub owner.
 package main
 
 import (
