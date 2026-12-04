@@ -21,6 +21,7 @@ var ErrNothingSelected = errors.New("select repositories to clean, or pass --all
 // Kind is the type of a GitHub change.
 type Kind string
 
+// Kinds of GitHub changes.
 const (
 	CreateRepo    Kind = "create repository" // create the owner's public .github repository
 	ProposeChange Kind = "propose change"    // open a pull request that adds, updates or deletes a file

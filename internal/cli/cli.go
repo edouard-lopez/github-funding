@@ -114,7 +114,7 @@ func Run(args []string, env Env) int {
 		fmt.Fprint(env.Stdout, help.text)
 		return exitOK
 	case errors.Is(err, errUsage):
-		if err != errUsage {
+		if err != errUsage { //nolint:errorlint // identity: only a wrapped errUsage has a reason to print
 			fmt.Fprintln(env.Stderr, "error:", err)
 		}
 		fmt.Fprint(env.Stderr, usage)
@@ -321,7 +321,7 @@ func parseArgs(flags *flag.FlagSet, args []string) ([]string, error) {
 	case errors.Is(err, flag.ErrHelp):
 		return nil, helpError{commandHelp(flags)}
 	case err != nil:
-		return nil, fmt.Errorf("%w: %v", errUsage, err)
+		return nil, fmt.Errorf("%w: %w", errUsage, err)
 	default:
 		return positional, nil
 	}

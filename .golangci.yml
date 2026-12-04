@@ -1,0 +1,20 @@
+version: "2"
+
+linters:
+  # standard set (errcheck, govet, ineffassign, staticcheck, unused) plus:
+  enable:
+    - errorlint # wrap and compare errors with %w, errors.Is and errors.As
+    - gocritic
+    - misspell
+    - revive
+    - unconvert
+    - usestdlibvars
+  exclusions:
+    # unchecked writes to stdout/stderr, Close and Flush
+    presets:
+      - std-error-handling
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

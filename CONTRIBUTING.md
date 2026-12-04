@@ -26,7 +26,7 @@ Create a test file:
 
 ```
 # GH_USER is your GitHub username or an organization name
-printf 'github: $GH_USER\n' > /tmp/FUNDING.yml
+printf 'github: %s\n' "$GH_USER" > /tmp/FUNDING.yml
 ```
 
 Validate it:
@@ -81,10 +81,16 @@ A bad flag prints the error and usage to stderr and should give 2:
 ./github-funding list me --bogus; echo $?
 ```
 
-Run the automated tests, the same as CI:
+## Run the checks, the same as CI
+
+Install [golangci-lint](https://golangci-lint.run/welcome/install/) v2 and `go install golang.org/x/vuln/cmd/govulncheck@latest`, then:
 
 ```
-gofmt -l . && go vet ./... && go test -race ./...
+golangci-lint run && go mod tidy -diff && go test -race ./... && govulncheck ./...
 ```
 
-Baked for 9s · done 22:18
+## Release
+
+Write commits as [Conventional Commits](https://www.conventionalcommits.org/): `feat:` bumps the minor version, `fix:` the patch, and `feat!:` the major once past 1.0.
+On every push to `main`, [release-please](https://github.com/googleapis/release-please) keeps a release pull request up to date with the next version and its `CHANGELOG.md` entry.
+Merging it tags the version and publishes the GitHub release.
