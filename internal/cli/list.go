@@ -1,0 +1,64 @@
+package cli
+
+import (
+	"time"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+
+	"github.com/edouard-lopez/github-funding/internal/report"
+	"github.com/edouard-lopez/github-funding/internal/scan"
+)
+
+func newListCommand(env Env) *cobra.Command {
+	command := &cobra.Command{
+		Use:               "list OWNER",
+		Short:             "List an owner's FUNDING.yml files and compare them with the global file",
+		Args:              usageArgs(cobra.ExactArgs(1)),
+		ValidArgsFunction: completeOwner,
+	}
+	scanOpts := addScanFlags(command.Flags(), "compare forks instead of skipping them")
+	showDiff := command.Flags().Bool("diff", false, "print a diff under each differing file")
+	noColor := command.Flags().Bool("no-color", false, "disable colors")
+	command.RunE = func(_ *cobra.Command, args []string) error {
+		owner := args[0]
+		start := time.Now()
+		result, err := scanOpts.scan(env, owner)
+		if err != nil {
+			return err
+		}
+		report.Render(env.Stdout, result, report.Options{Color: env.Color && !*noColor, ShowDiff: *showDiff})
+		env.reportTimeSpent("list", start)
+		return nil
+	}
+	return command
+}
+
+// scanFlags holds the flags list and remove share to tune a scan.
+type scanFlags struct {
+	globalPath   *string
+	includeForks *bool
+}
+
+func addScanFlags(flags *pflag.FlagSet, forksUsage string) scanFlags {
+	global := &argValue{typ: "FILE"}
+	flags.Var(global, "global", "compare with this file instead of the owner's .github/FUNDING.yml")
+	return scanFlags{
+		globalPath:   &global.value,
+		includeForks: flags.Bool("forks", false, forksUsage),
+	}
+}
+
+// scan reads the --global file, if any, then scans the owner behind a spinner.
+func (f scanFlags) scan(env Env, owner string) (scan.Result, error) {
+	global, err := readOptionalFunding(*f.globalPath)
+	if err != nil {
+		return scan.Result{}, err
+	}
+	var result scan.Result
+	err = env.whileSpinning("Scanning "+owner, func() (err error) {
+		result, err = scan.Scan(env.GitHub, owner, scan.Options{Global: global, IncludeForks: *f.includeForks})
+		return err
+	})
+	return result, err
+}

@@ -26,6 +26,7 @@
       - [`apply` flags](#apply-flags)
     - [`remove` command](#remove-command)
       - [`remove` flags](#remove-flags)
+    - [Shell completion](#shell-completion)
     - [Informational commands](#informational-commands)
       - [`version` command](#version-command)
       - [`help` command](#help-command)
@@ -144,6 +145,27 @@ github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 | `--forks` | Allow removing from forks. |
 | `--yes` | Apply the changes; without it, this command only previews them. |
 
+#### Shell completion
+
+`github-funding completion SHELL` prints a completion script for commands and flags, with their descriptions.
+Load it in the current shell, or save it once so every new shell has it:
+
+```sh
+# bash (requires the bash-completion package)
+source <(github-funding completion bash)
+github-funding completion bash > ~/.local/share/bash-completion/completions/github-funding
+
+# zsh (requires compinit in ~/.zshrc)
+source <(github-funding completion zsh)
+github-funding completion zsh > "${fpath[1]}/_github-funding"
+
+# fish
+github-funding completion fish | source
+github-funding completion fish > ~/.config/fish/completions/github-funding.fish
+```
+
+Run `github-funding completion SHELL -h` for more options, including PowerShell.
+
 #### Informational commands
 
 ##### `version` command
@@ -154,7 +176,7 @@ github-funding version
 
 ##### `help` command
 
-> Print the command synopses and descriptions. Alias `help`, `-h`, and `--help`.
+> Print the commands and their descriptions. Alias `-h` and `--help`.
 
 Use `github-funding COMMAND -h` to print usage, description, and flags for `validate`, `list`, `apply`, or `remove`.
 

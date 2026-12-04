@@ -146,10 +146,10 @@ func TestVersion(t *testing.T) {
 
 func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 	cases := map[string][]string{
-		"validate": {"Validate a FUNDING.yml file", "Usage:\n  validate FILE"},
-		"list":     {"List an owner's FUNDING.yml files", "Usage:\n  list OWNER", "Flags:", "-diff", "print a diff under each differing file", "-no-color"},
-		"remove":   {"Open pull requests to remove selected repositories", "Usage:\n  remove OWNER", "Flags:", "-all", "-yes", "allow removing from forks"},
-		"apply":    {"Publish default community health files", "Usage:\n  apply OWNER", "Flags:", "-global", "-yes"},
+		"validate": {"Validate a FUNDING.yml file", "Usage:\n  github-funding validate FILE"},
+		"list":     {"List an owner's FUNDING.yml files", "Usage:\n  github-funding list OWNER", "Flags:", "-diff", "print a diff under each differing file", "-no-color"},
+		"remove":   {"Open pull requests to remove selected repositories", "Usage:\n  github-funding remove OWNER", "Flags:", "-all", "-yes", "allow removing from forks"},
+		"apply":    {"Publish default community health files", "Usage:\n  github-funding apply OWNER", "Flags:", "-global", "-yes"},
 	}
 	for command, wants := range cases {
 		code, out, _ := run(t, nil, command, "-h")
@@ -164,18 +164,55 @@ func TestCommandHelpDocumentsItsFlags(t *testing.T) {
 func TestUsagePointsToCommandHelp(t *testing.T) {
 	_, out, _ := run(t, nil, "help")
 	for _, want := range []string{
-		"Usage:\n  validate FILE\n    Validate a FUNDING.yml file",
-		"  list OWNER",
+		"only preview changes unless --yes is set",
+		"Validate a FUNDING.yml file",
 		"List an owner's FUNDING.yml files",
 		"Open pull requests to remove selected repositories",
 		"Publish default community health files",
 		"Print the github-funding version",
-		"Show command usage and flag help",
-		"github-funding COMMAND -h",
+		"Generate the autocompletion script",
+		"github-funding [command] --help",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("expected help to contain %q:\n%s", want, out)
 		}
+	}
+}
+
+func TestCompletion_printsAScriptPerShell(t *testing.T) {
+	for shell, want := range map[string]string{
+		"bash": "__start_github-funding",
+		"zsh":  "#compdef github-funding",
+		"fish": "complete -c github-funding",
+	} {
+		code, out, errOut := run(t, nil, "completion", shell)
+		if code != 0 || !strings.Contains(out, want) {
+			t.Errorf("completion %s: expected %q, got code=%d err=%q", shell, want, code, errOut)
+		}
+	}
+}
+
+func TestCompletion_suggestsCommandsAndFlags(t *testing.T) {
+	cases := map[string]struct {
+		args  []string
+		wants []string
+	}{
+		"commands":    {[]string{"__complete", ""}, []string{"validate", "list", "remove", "apply", "version", "completion"}},
+		"apply flags": {[]string{"__complete", "apply", "me", "--"}, []string{"--global", "--security", "--issue-template", "--yes"}},
+		"list flags":  {[]string{"__complete", "list", "me", "--"}, []string{"--global", "--diff", "--forks", "--no-color"}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, out, _ := run(t, nil, tc.args...)
+			if strings.Contains(out, "`") {
+				t.Errorf("descriptions must not show help's backquotes:\n%s", out)
+			}
+			for _, want := range tc.wants {
+				if !strings.Contains(out, want+"\t") && !strings.Contains(out, want+"\n") {
+					t.Errorf("missing %q in:\n%s", want, out)
+				}
+			}
+		})
 	}
 }
 
