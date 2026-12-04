@@ -41,7 +41,7 @@
 //	github-funding list OWNER --funding FUNDING.yml --diff # compare with your file
 //
 // Flags:
-//   - --funding FILE: compare with FILE instead of the owner's .github/FUNDING.yml.
+//   - --funding FILE|URL: compare with it instead of the owner's .github/FUNDING.yml.
 //   - --diff: print a diff under each differing file.
 //   - --forks: compare forks instead of skipping them.
 //   - --no-color: disable colors (also off when piped or with NO_COLOR set).
@@ -72,6 +72,7 @@
 //   - --pull-request-template FILE|URL: .github/pull_request_template.md.
 //   - --issue-template FILE|URL: .github/ISSUE_TEMPLATE/, under its file name (repeatable).
 //   - --discussion-template FILE|URL: .github/DISCUSSION_TEMPLATE/, under its file name (repeatable).
+//   - --no-color: disable colors (also off when piped or with NO_COLOR set).
 //   - --yes: apply the changes instead of previewing them.
 //
 // # Remove redundant FUNDING.yml files
@@ -86,9 +87,10 @@
 // Archived repositories are never changed.
 //
 // Flags:
-//   - --funding FILE: compare with FILE instead of the owner's .github/FUNDING.yml.
+//   - --funding FILE|URL: compare with it instead of the owner's .github/FUNDING.yml.
 //   - --all: remove every FUNDING.yml that is not archived or a skipped fork.
 //   - --forks: allow removing from forks.
+//   - --no-color: disable colors (also off when piped or with NO_COLOR set).
 //   - --yes: apply the changes instead of previewing them.
 //
 // # Shell completion

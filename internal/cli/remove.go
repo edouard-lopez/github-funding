@@ -18,8 +18,10 @@ func newRemoveCommand(env Env) *cobra.Command {
 	scanOpts := addScanFlags(command.Flags(), "allow removing from forks")
 	addDeprecatedAlias(command.Flags(), "global", "funding", env.Stderr)
 	all := command.Flags().Bool("all", false, "remove every FUNDING.yml that is not archived or a skipped fork")
-	yes := command.Flags().Bool("yes", false, "apply the changes instead of previewing them")
+	yes := addYesFlag(command.Flags())
+	noColor := addNoColorFlag(command.Flags())
 	command.RunE = func(_ *cobra.Command, args []string) error {
+		env := env.colored(*noColor)
 		owner := args[0]
 		start := time.Now()
 		result, err := scanOpts.scan(env, owner)

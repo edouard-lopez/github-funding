@@ -20,15 +20,16 @@ func newListCommand(env Env) *cobra.Command {
 	scanOpts := addScanFlags(command.Flags(), "compare forks instead of skipping them")
 	addDeprecatedAlias(command.Flags(), "global", "funding", env.Stderr)
 	showDiff := command.Flags().Bool("diff", false, "print a diff under each differing file")
-	noColor := command.Flags().Bool("no-color", false, "disable colors")
+	noColor := addNoColorFlag(command.Flags())
 	command.RunE = func(_ *cobra.Command, args []string) error {
+		env := env.colored(*noColor)
 		owner := args[0]
 		start := time.Now()
 		result, err := scanOpts.scan(env, owner)
 		if err != nil {
 			return err
 		}
-		report.Render(env.Stdout, result, report.Options{Color: env.Color && !*noColor, ShowDiff: *showDiff})
+		report.Render(env.Stdout, result, report.Options{Color: env.Color, ShowDiff: *showDiff})
 		env.reportTimeSpent("list", start)
 		return nil
 	}
@@ -42,8 +43,8 @@ type scanFlags struct {
 }
 
 func addScanFlags(flags *pflag.FlagSet, forksUsage string) scanFlags {
-	global := &argValue{typ: "FILE"}
-	flags.Var(global, "funding", "compare with this file instead of the owner's .github/FUNDING.yml")
+	global := &argValue{typ: "FILE|URL"}
+	flags.Var(global, "funding", "compare with it instead of the owner's .github/FUNDING.yml")
 	return scanFlags{
 		funding:      &global.value,
 		includeForks: flags.Bool("forks", false, forksUsage),
