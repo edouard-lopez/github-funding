@@ -23,7 +23,7 @@
     - [`list` command](#list-command)
       - [`list` flags](#list-flags)
     - [`apply` command](#apply-command)
-    - [`apply` flags](#apply-flags)
+      - [`apply` flags](#apply-flags)
     - [`remove` command](#remove-command)
       - [`remove` flags](#remove-flags)
     - [Informational commands](#informational-commands)
@@ -110,16 +110,8 @@ github-funding apply <OWNER> --security SECURITY.md \
 Each flag takes a local file or an http(s) URL, and at least one is required.
 Unchanged files are skipped; the others share one pull request.
 
-#### `apply` flags
+##### `apply` flags
 
-<<<<<<< HEAD
-Each flag takes a local file or an http(s) URL, and at least one is required.
-Unchanged files are skipped; the others share one pull request.
-
-| flag | description |
-| ---- | ----------- |
-| `--global FILE` | **Required.** Publish `FILE` as the owner's `.github/FUNDING.yml`. |
-=======
 | flag | publishes |
 | ---- | --------- |
 | `--global FILE\|URL` | `.github/FUNDING.yml`, after validating it |
@@ -132,7 +124,6 @@ Unchanged files are skipped; the others share one pull request.
 | `--pull-request-template FILE\|URL` | `.github/pull_request_template.md` |
 | `--issue-template FILE\|URL` | `.github/ISSUE_TEMPLATE/` under its file name, `config.yml` included (repeatable) |
 | `--discussion-template FILE\|URL` | `.github/DISCUSSION_TEMPLATE/` under its file name (repeatable) |
->>>>>>> 102780c (docs: describe the community health file flags of apply)
 | `--yes` | Apply the changes; without it, this command only previews them. |
 
 #### `remove` command
