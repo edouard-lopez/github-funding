@@ -19,15 +19,15 @@ func TestPackageDoc_documentsEveryCommandAndFlag(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := file.Doc.Text()
-	flagLine := regexp.MustCompile(`(?m)^\s+-([a-z-]+)`)
-	for _, command := range []string{"validate", "list", "remove", "apply", "version", "help"} {
+	flagLine := regexp.MustCompile(`(?m)^\s+(?:-[a-z], )?--([a-z-]+)`)
+	for _, command := range []string{"validate", "list", "remove", "apply", "completion", "version", "help"} {
 		if !strings.Contains(doc, "github-funding "+command) {
 			t.Errorf("doc.go misses an example of %q", command)
 		}
 		var help bytes.Buffer
 		cli.Run([]string{command, "-h"}, cli.Env{Stdout: &help, Stderr: &help})
 		for _, match := range flagLine.FindAllStringSubmatch(help.String(), -1) {
-			if !strings.Contains(doc, "--"+match[1]) {
+			if match[1] != "help" && !strings.Contains(doc, "--"+match[1]) {
 				t.Errorf("doc.go misses %s --%s", command, match[1])
 			}
 		}

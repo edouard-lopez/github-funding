@@ -9,7 +9,7 @@ The tool publishes that global file and removes redundant per-repository copies.
 | Path | Role |
 | ---- | ---- |
 | `cmd/github-funding` | `main`: wires real `gh` and stdout into `internal/cli` |
-| `internal/cli` | argument parsing and commands: `validate`, `list`, `apply`, `remove` |
+| `internal/cli` | [Cobra](https://cobra.dev) commands, one file each: `validate`, `list`, `apply`, `remove`, `version`; Cobra adds `help` and `completion` |
 | `internal/funding` | pure logic: `Validate`, `Classify`, `Diff` |
 | `internal/health` | catalog of the other default community health files and their `apply` flags |
 | `internal/scan` | finds FUNDING.yml of an owner through the `scan.GitHub` interface |
