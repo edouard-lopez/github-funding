@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/edouard-lopez/github-funding/compare/v1.0.0...v1.0.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* print the release version in prebuilt binaries ([d1c4cca](https://github.com/edouard-lopez/github-funding/commit/d1c4ccaf0e8e345c458f3dd85674fe867a82e345de4e341293e8f5ba334d72c2))
+
 ## 1.0.0 (2026-12-04)
 
 
