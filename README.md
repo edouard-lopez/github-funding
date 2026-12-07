@@ -15,38 +15,64 @@
 `github-funding` finds those per-repository files, so you can remove the redundant ones and rely on a single source of truth! :tada:
 
 
-- [Install](#install)
-- [Usage](#usage)
-  - [Agent skill](#agent-skill)
-  - [CLI Usage](#cli-usage)
-    - [`validate` command](#validate-command)
-    - [`list` command](#list-command)
-      - [`list` flags](#list-flags)
-    - [`apply` command](#apply-command)
-      - [`apply` flags](#apply-flags)
-    - [`remove` command](#remove-command)
-      - [`remove` flags](#remove-flags)
-    - [Informational commands](#informational-commands)
-      - [`version` command](#version-command)
-      - [`help` command](#help-command)
-- [Contributing](#contributing)
-- [License MIT](#license-mit)
+* [Install](#install)
+  * [With `go`](#with-go)
+  * [Prebuilt binary](#prebuilt-binary)
+* [Usage](#usage)
+  * [Agent skill](#agent-skill)
+  * [CLI Usage](#cli-usage)
+    * [`validate` command](#validate-command)
+    * [`list` command](#list-command)
+      * [`list` flags](#list-flags)
+    * [`apply` command](#apply-command)
+      * [`apply` flags](#apply-flags)
+    * [`remove` command](#remove-command)
+      * [`remove` flags](#remove-flags)
+    * [Informational commands](#informational-commands)
+      * [`version` command](#version-command)
+      * [`help` command](#help-command)
+* [Contributing](#contributing)
+* [License MIT](#license-mit)
 
 ## Install
 
-**Requires**: an authenticated [`gh`](https://cli.github.com/) (`gh auth login`).
+**requires**: an authenticated [`gh`](https://cli.github.com/) (`gh auth login`): the tool reaches GitHub through it and never handles tokens.
 
-Download the binary for your system from the [latest release](https://github.com/edouard-lopez/github-funding/releases/latest), or build it with Go:
+### With `go`
+
+**requires**: Go `≥1.24`:
 
 ```sh
 go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
 ```
 
+<details>
+<summary>Configure your <code>$PATH</code></summary>
+
+The binary lands in `$(go env GOPATH)/bin` (usually `~/go/bin`): add that folder to your `PATH`, then check with `github-funding version`.
+
+</details>
+
+### Prebuilt binary
+
+Download the archive for your system from the [latest release](https://github.com/edouard-lopez/github-funding/releases/latest): Linux, macOS or Windows, `amd64` or `arm64`.
+
+<details>
+<summary>With <code>gh</code>, for example on Linux amd64:</summary>
+
+```sh
+gh release download --repo edouard-lopez/github-funding --pattern '*linux_amd64.tar.gz' --pattern checksums.txt
+sha256sum --check --ignore-missing checksums.txt
+tar -xzf github-funding_*_linux_amd64.tar.gz github-funding
+sudo mv github-funding /usr/local/bin/
+```
+
+</details>
+
 ## Usage
 
-You provide your own `FUNDING.yml`: the tool **ships no default**, so it never publishes someone else's accounts.
-See GitHub's [FUNDING.yml format][funding].
-
+> You provide your own `FUNDING.yml`: the tool **ships no default**, so it never publishes someone else's accounts. See GitHub's [FUNDING.yml format][funding].
+ 
 Screenshots are available in [./docs/ directory](./docs/).
 
 ### Agent skill
@@ -161,7 +187,7 @@ Use `github-funding COMMAND -h` to print usage, description, and flags for `vali
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this project.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this project, and [RELEASE.md](RELEASE.md) for how releases are made.
 
 ## License [MIT](LICENSE)
 
