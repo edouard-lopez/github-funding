@@ -58,5 +58,6 @@ Keep these unless the maintainer changes them:
 ## Gotchas
 
 - This repository uses **SHA-256** object IDs. Only `actions/checkout@v7` or later fetches it: actions that check out on their own, such as `govulncheck-action`, need `repo-checkout: false` (see `.github/workflows/ci.yml`).
-- GitHub's code search only covers default branches and indexed repositories: `list` reads files through the contents API instead.
+- GitHub's code search only covers default branches and indexed repositories: `list` reads files with GraphQL `object(expression: "HEAD:path")` instead, 25 repositories per query and 8 queries at a time (`ghcli.FindFiles`). A call per file took 73 s for 198 repositories; batches take 8 s.
+- GraphQL answers HTTP 200 even when it fails: `FindFiles` reads the `errors` field itself.
 - `gh api` exits 1 for every HTTP error. `ghcli.ExecGH` adds `--include` and reads the status line, so a 404 is an `*HTTPError`, never matched by its wording. Paginated calls repeat headers per page and skip this.
