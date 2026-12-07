@@ -89,6 +89,9 @@ func (c Client) commitChange(owner, repo string, change plan.Change) error {
 	if err != nil && exists {
 		return err
 	}
+	if change.Content == nil && !exists {
+		return nil // deleted on the branch by an earlier run
+	}
 	args := []string{"api", contents, "-f", "message=" + change.Title, "-f", "branch=" + plan.Branch}
 	if exists {
 		args = append(args, "-f", "sha="+sha)
