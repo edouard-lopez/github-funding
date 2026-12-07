@@ -21,7 +21,7 @@ const GlobalPath = ".github/FUNDING.yml"
 var fundingPaths = []string{GlobalPath, "FUNDING.yml", "docs/FUNDING.yml"}
 
 // ErrNoGlobal means neither the owner nor the caller provided a global file.
-var ErrNoGlobal = errors.New("no global FUNDING.yml: pass one with --funding")
+var ErrNoGlobal = errors.New("no global FUNDING.yml")
 
 // Repo is the part of a GitHub repository the scan needs.
 type Repo struct {

@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -62,5 +64,8 @@ func (f scanFlags) scan(env Env, owner string) (scan.Result, error) {
 		result, err = scan.Scan(env.GitHub, owner, scan.Options{Global: global, IncludeForks: *f.includeForks})
 		return err
 	})
+	if errors.Is(err, scan.ErrNoGlobal) {
+		return result, fmt.Errorf("%w: pass one with --funding", err)
+	}
 	return result, err
 }
