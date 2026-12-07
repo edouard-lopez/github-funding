@@ -149,3 +149,22 @@ func TestProposeChange_reusesExistingBranchAndPR(t *testing.T) {
 	}
 	callTo(t, runner.calls, "DELETE repos/o/r/contents/FUNDING.yml")
 }
+
+// A re-run finds the file already deleted on the branch of its open PR.
+func TestProposeChange_rerunOfADeletionReusesThePR(t *testing.T) {
+	runner := proposeRunner()
+	runner.missing = map[string]bool{"repos/o/r/contents/FUNDING.yml?ref=" + plan.Branch: true}
+	runner.answers[branchRef] = "branch-sha\n"
+	runner.answers[openPRs] = "https://github.com/o/r/pull/3\n"
+
+	url, err := ghcli.New(runner.run).ProposeChange("o", "r", plan.Change{Path: "FUNDING.yml"})
+
+	if err != nil || url != "https://github.com/o/r/pull/3" {
+		t.Fatalf("expected the existing PR, got %q, %v", url, err)
+	}
+	for _, call := range runner.calls {
+		if apiPath(call) == "DELETE repos/o/r/contents/FUNDING.yml" {
+			t.Errorf("must not delete a file the branch no longer has: %v", call)
+		}
+	}
+}
