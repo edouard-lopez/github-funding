@@ -37,11 +37,11 @@
 // List every FUNDING.yml of OWNER's repositories, in the repository root,
 // .github/ and docs/, and compare each with the global one:
 //
-//	github-funding list OWNER --diff                     # compare with OWNER/.github
-//	github-funding list OWNER --global FUNDING.yml --diff # compare with your file
+//	github-funding list OWNER --diff                       # compare with OWNER/.github
+//	github-funding list OWNER --funding FUNDING.yml --diff # compare with your file
 //
 // Flags:
-//   - --global FILE: compare with FILE instead of the owner's .github/FUNDING.yml.
+//   - --funding FILE: compare with FILE instead of the owner's .github/FUNDING.yml.
 //   - --diff: print a diff under each differing file.
 //   - --forks: compare forks instead of skipping them.
 //   - --no-color: disable colors (also off when piped or with NO_COLOR set).
@@ -50,16 +50,19 @@
 //
 // Publish files to OWNER/.github, creating the repository if needed:
 //
-//	github-funding apply OWNER --global FUNDING.yml        # preview
-//	github-funding apply OWNER --global FUNDING.yml --yes  # open the pull request
+//	github-funding apply OWNER --funding FUNDING.yml       # preview
+//	github-funding apply OWNER --funding FUNDING.yml --yes # open the pull request
 //	github-funding apply OWNER --security SECURITY.md \
 //	  --issue-template bug.yml --issue-template https://example.com/config.yml
 //
 // Each flag takes a local file or an http(s) URL, and at least one is
 // required. Unchanged files are skipped; the others share one pull request.
 //
+// --funding replaces --global, which still works in list, apply and remove
+// but prints a deprecation warning.
+//
 // Flags:
-//   - --global FILE|URL: .github/FUNDING.yml, after validating it.
+//   - --funding FILE|URL: .github/FUNDING.yml, after validating it.
 //   - --accessibility FILE|URL: .github/ACCESSIBILITY.md.
 //   - --code-of-conduct FILE|URL: .github/CODE_OF_CONDUCT.md.
 //   - --contributing FILE|URL: .github/CONTRIBUTING.md.
@@ -83,7 +86,7 @@
 // Archived repositories are never changed.
 //
 // Flags:
-//   - --global FILE: compare with FILE instead of the owner's .github/FUNDING.yml.
+//   - --funding FILE: compare with FILE instead of the owner's .github/FUNDING.yml.
 //   - --all: remove every FUNDING.yml that is not archived or a skipped fork.
 //   - --forks: allow removing from forks.
 //   - --yes: apply the changes instead of previewing them.
