@@ -23,12 +23,14 @@ The commit types since the last release decide the next version, see [Convention
 
 ## Why GoReleaser runs in the same workflow
 
-A tag pushed with the workflow's `GITHUB_TOKEN` triggers no other workflow.
-So the `binaries` and `pkg-go-dev` jobs run after `release-please` in `release.yml`, only when it created a release, instead of in a workflow triggered by the tag.
+The `binaries` and `pkg-go-dev` jobs run after `release-please` in `release.yml`, only when it created a release.
+No separate workflow has to react to the tag.
 
 ## Requirements
 
-- In the repository settings, **Actions › General › Allow GitHub Actions to create and approve pull requests** must be on, or release-please cannot open its pull request.
+- release-please acts as a GitHub App, so the release PR's checks run without approval. Pull requests opened with the built-in `GITHUB_TOKEN` wait for a maintainer to approve their workflow runs.
+  - The App needs **Contents** and **Pull requests** read and write, and must be installed on this repository.
+  - The repository secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` hold its ID and private key.
 - `release-please-config.json` and `.release-please-manifest.json` hold the configuration and the current version. Edit the manifest only to correct the version by hand.
 
 ## Try a build locally
