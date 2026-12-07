@@ -91,9 +91,5 @@ golangci-lint run && go mod tidy -diff && go test -race ./... && govulncheck ./.
 
 ## Release
 
-Write commits as [Conventional Commits](https://www.conventionalcommits.org/): `feat:` bumps the minor version, `fix:` the patch, and `feat!:` the major once past 1.0.
-On every push to `main`, [release-please](https://github.com/googleapis/release-please) keeps a release pull request up to date with the next version and its `CHANGELOG.md` entry.
-Merging it tags the version and publishes the GitHub release.
-[GoReleaser](https://goreleaser.com) then attaches binaries for Linux, macOS and Windows (amd64 and arm64), and the version is requested from the Go proxy so [pkg.go.dev](https://pkg.go.dev/github.com/edouard-lopez/github-funding) lists it.
-
-Try the build locally without publishing anything: `goreleaser release --snapshot --clean`, then look in `dist/`.
+Write commits as [Conventional Commits](https://www.conventionalcommits.org/): they decide the next version and the changelog.
+[RELEASE.md](RELEASE.md) describes the whole process.
