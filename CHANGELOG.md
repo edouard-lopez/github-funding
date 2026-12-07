@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/edouard-lopez/github-funding/compare/v1.2.0...v1.2.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **remove:** reuse the open PR when a re-run finds the file already deleted ([89274e6](https://github.com/edouard-lopez/github-funding/commit/89274e614228ac4fa27a25a2f13d30d007b49ec2198f0671be1fb6b6e372d0fd))
+
 ## [1.2.0](https://github.com/edouard-lopez/github-funding/compare/v1.1.0...v1.2.0) (2026-12-07)
 
 
