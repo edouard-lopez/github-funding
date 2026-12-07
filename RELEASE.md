@@ -19,15 +19,7 @@ flowchart TD
 
 ## Versions
 
-The commit types since the last release decide the next version:
-
-| Commit | Bump | Example |
-| ------ | ---- | ------- |
-| `fix:` | patch | 1.0.0 → 1.0.1 |
-| `feat:` | minor | 1.0.0 → 1.1.0 |
-| `feat!:` or a `BREAKING CHANGE:` footer | major | 1.0.0 → 2.0.0 |
-
-Other types (`docs:`, `ci:`, `refactor:`, …) appear in no release on their own.
+The commit types since the last release decide the next version, see [Conventional Commits](https://www.conventionalcommits.org/)
 
 ## Why GoReleaser runs in the same workflow
 
