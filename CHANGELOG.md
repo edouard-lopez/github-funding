@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.2.0](https://github.com/edouard-lopez/github-funding/compare/v1.1.0...v1.2.0) (2026-12-07)
+
+
+### Features
+
+* **cli:** complete commands and flags in bash, zsh and fish ([0077fc1](https://github.com/edouard-lopez/github-funding/commit/0077fc167d0f3b147771f5ddc79c7577c445b0a673a6fef9d548a1b4e3e8dffd))
+* **cli:** share --no-color and file-or-URL flags across commands ([4133b8c](https://github.com/edouard-lopez/github-funding/commit/4133b8c80bf4c6a565b216b31941f3534c4c955e9ba02ee5f64e630e59a44019))
+
+
+### Bug Fixes
+
+* **apply:** title the shared pull request after every file ([b64f0d2](https://github.com/edouard-lopez/github-funding/commit/b64f0d2ae222c04333f1d083fca5b30ccd936046784772206310d43fe309d6b6))
+
+
+### Performance Improvements
+
+* **scan:** read files in batched GraphQL queries ([92dbccd](https://github.com/edouard-lopez/github-funding/commit/92dbccdb35912f6d15a30493e18e7b63fa625bcfcfa014610ad16e8da6a6df4a))
+
 ## [1.1.0](https://github.com/edouard-lopez/github-funding/compare/v1.0.0...v1.1.0) (2026-12-07)
 
 
