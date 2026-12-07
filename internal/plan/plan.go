@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"slices"
+	"strings"
 
 	"github.com/edouard-lopez/github-funding/internal/ansi"
 	"github.com/edouard-lopez/github-funding/internal/funding"
@@ -150,25 +152,33 @@ func Apply(owner string, state scan.GlobalState, files []File) ([]Action, error)
 	case scan.GlobalMissing:
 		actions = append(actions, Action{Kind: CreateRepo, Owner: owner, Repo: scan.GlobalRepo})
 	}
-	for _, file := range files {
-		if !file.upToDate() {
-			actions = append(actions, publish(owner, file))
-		}
+	changed := slices.DeleteFunc(slices.Clone(files), File.upToDate)
+	for _, file := range changed {
+		actions = append(actions, publish(owner, file, names(changed)))
 	}
 	return actions, nil
 }
 
-func publish(owner string, file File) Action {
-	name := path.Base(file.Path)
+// publish proposes one file. The files of a run share one pull request,
+// so each change carries the title and body naming them all.
+func publish(owner string, file File, names string) Action {
 	return Action{
 		Kind: ProposeChange, Owner: owner, Repo: scan.GlobalRepo,
 		Change: Change{
 			Path: file.Path, Content: file.Content,
-			Title: "chore: set the default " + name,
-			Body: fmt.Sprintf("GitHub uses this %s in every repository of %s without its own. "+
-				"See [default community health files](%s).", name, owner, healthDocs),
+			Title: "chore: set the default " + names,
+			Body: fmt.Sprintf("GitHub uses the default %s in every repository of %s without its own. "+
+				"See [default community health files](%s).", names, owner, healthDocs),
 		},
 	}
+}
+
+func names(files []File) string {
+	names := make([]string, len(files))
+	for i, file := range files {
+		names[i] = path.Base(file.Path)
+	}
+	return strings.Join(names, ", ")
 }
 
 // Output is where a plan prints, and how it colors repository names.
