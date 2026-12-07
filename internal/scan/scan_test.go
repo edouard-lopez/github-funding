@@ -30,9 +30,16 @@ func (f fakeGitHub) GetRepo(_, name string) (scan.Repo, bool, error) {
 	return scan.Repo{}, false, nil
 }
 
-func (f fakeGitHub) GetFile(_, repo, path string) ([]byte, bool, error) {
-	content, ok := f.files[repo+"/"+path]
-	return []byte(content), ok, nil
+func (f fakeGitHub) FindFiles(_ string, repos, paths []string) ([]scan.File, error) {
+	var found []scan.File
+	for _, repo := range repos {
+		for _, path := range paths {
+			if content, ok := f.files[repo+"/"+path]; ok {
+				found = append(found, scan.File{Repo: repo, Path: path, Content: []byte(content)})
+			}
+		}
+	}
+	return found, nil
 }
 
 func TestScan_classifiesEveryFundingFile(t *testing.T) {
@@ -150,26 +157,28 @@ func assertStatuses(t *testing.T, rows []scan.Row, want map[string]funding.Statu
 	}
 }
 
-// slowGitHub records how many GetFile calls run at the same time.
+// slowGitHub records how many FindFiles calls run at the same time,
+// and the largest batch of repositories one call reads.
 type slowGitHub struct {
 	fakeGitHub
-	inFlight, maxInFlight atomic.Int32
-	mu                    sync.Mutex
+	inFlight, maxInFlight, maxBatch atomic.Int32
+	mu                              sync.Mutex
 }
 
-func (s *slowGitHub) GetFile(owner, repo, path string) ([]byte, bool, error) {
+func (s *slowGitHub) FindFiles(owner string, repos, paths []string) ([]scan.File, error) {
 	now := s.inFlight.Add(1)
 	defer s.inFlight.Add(-1)
 	s.mu.Lock()
 	s.maxInFlight.Store(max(s.maxInFlight.Load(), now))
+	s.maxBatch.Store(max(s.maxBatch.Load(), int32(len(repos))))
 	s.mu.Unlock()
 	time.Sleep(5 * time.Millisecond)
-	return s.fakeGitHub.GetFile(owner, repo, path)
+	return s.fakeGitHub.FindFiles(owner, repos, paths)
 }
 
-func TestScan_readsRepositoriesConcurrentlyInOrder(t *testing.T) {
+func TestScan_readsRepositoriesInConcurrentBatchesInOrder(t *testing.T) {
 	gh := &slowGitHub{fakeGitHub: fakeGitHub{files: map[string]string{".github/.github/FUNDING.yml": global}}}
-	for i := range 20 {
+	for i := range 60 {
 		name := fmt.Sprintf("repo-%02d", i)
 		gh.repos = append(gh.repos, scan.Repo{Name: name})
 		gh.files[name+"/FUNDING.yml"] = global
@@ -184,6 +193,12 @@ func TestScan_readsRepositoriesConcurrentlyInOrder(t *testing.T) {
 	if gh.maxInFlight.Load() < 2 {
 		t.Errorf("expected concurrent reads, got at most %d at once", gh.maxInFlight.Load())
 	}
+	if batch := gh.maxBatch.Load(); batch < 2 || batch > 25 {
+		t.Errorf("expected batches of 2 to 25 repositories, got %d", batch)
+	}
+	if len(result.Rows) != 60 {
+		t.Fatalf("expected 60 rows, got %d", len(result.Rows))
+	}
 	for i, row := range result.Rows {
 		if want := fmt.Sprintf("repo-%02d", i); row.File.Repo != want {
 			t.Fatalf("row %d: expected %s, got %s", i, want, row.File.Repo)
@@ -193,11 +208,11 @@ func TestScan_readsRepositoriesConcurrentlyInOrder(t *testing.T) {
 
 type brokenFileGitHub struct{ fakeGitHub }
 
-func (brokenFileGitHub) GetFile(_, repo, _ string) ([]byte, bool, error) {
-	if repo == ".github" {
-		return []byte(global), true, nil
+func (brokenFileGitHub) FindFiles(_ string, repos, paths []string) ([]scan.File, error) {
+	if repos[0] == ".github" {
+		return []scan.File{{Repo: ".github", Path: paths[0], Content: []byte(global)}}, nil
 	}
-	return nil, false, errors.New("boom")
+	return nil, errors.New("boom")
 }
 
 func TestScan_reportsFileReadErrors(t *testing.T) {
@@ -239,8 +254,8 @@ func TestReadGlobalFiles_returnsOnlyTheFilesPresent(t *testing.T) {
 
 type unreadableGitHub struct{ fakeGitHub }
 
-func (unreadableGitHub) GetFile(string, string, string) ([]byte, bool, error) {
-	return nil, false, errors.New("boom")
+func (unreadableGitHub) FindFiles(string, []string, []string) ([]scan.File, error) {
+	return nil, errors.New("boom")
 }
 
 func TestReadGlobalFiles_reportsReadErrors(t *testing.T) {

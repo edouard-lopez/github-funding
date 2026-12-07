@@ -124,18 +124,6 @@ func (c Client) GetRepo(owner, name string) (scan.Repo, bool, error) {
 	return repos[0], true, nil
 }
 
-// GetFile reads a file from the default branch. found is false when it does not exist.
-func (c Client) GetFile(owner, repo, path string) ([]byte, bool, error) {
-	out, err := c.run("api", "-H", "Accept: application/vnd.github.raw", repoEndpoint(owner, repo)+"/contents/"+path)
-	if isNotFound(err) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, err
-	}
-	return out, true, nil
-}
-
 // text calls a GitHub endpoint and returns the trimmed jq result.
 func (c Client) text(endpoint, jq string, extra ...string) (string, error) {
 	out, err := c.run(append([]string{"api", endpoint, "--jq", jq}, extra...)...)

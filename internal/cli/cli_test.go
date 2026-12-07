@@ -22,9 +22,16 @@ func (fakeGitHub) GetRepo(_, name string) (scan.Repo, bool, error) {
 	return scan.Repo{Name: name}, true, nil
 }
 
-func (f fakeGitHub) GetFile(_, repo, path string) ([]byte, bool, error) {
-	content, ok := f.files[repo+"/"+path]
-	return []byte(content), ok, nil
+func (f fakeGitHub) FindFiles(_ string, repos, paths []string) ([]scan.File, error) {
+	var found []scan.File
+	for _, repo := range repos {
+		for _, path := range paths {
+			if content, ok := f.files[repo+"/"+path]; ok {
+				found = append(found, scan.File{Repo: repo, Path: path, Content: []byte(content)})
+			}
+		}
+	}
+	return found, nil
 }
 
 func run(t *testing.T, gh scan.GitHub, args ...string) (int, string, string) {
