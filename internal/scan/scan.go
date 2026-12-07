@@ -31,11 +31,19 @@ type Repo struct {
 	Private  bool
 }
 
+// File is a file read from a repository's default branch.
+type File struct {
+	Repo    string
+	Path    string
+	Content []byte
+}
+
 // GitHub is the read access the scan needs.
 type GitHub interface {
 	ListRepos(owner string) ([]Repo, error)
 	GetRepo(owner, name string) (repo Repo, found bool, err error)
-	GetFile(owner, repo, path string) (content []byte, found bool, err error)
+	// FindFiles reads paths from each repository's default branch, and leaves out the absent ones.
+	FindFiles(owner string, repos, paths []string) ([]File, error)
 }
 
 // GlobalState describes the owner's GlobalRepo.
@@ -109,34 +117,37 @@ func ReadGlobal(gh GitHub, owner string) (GlobalState, []byte, error) {
 	if repo.Private {
 		return GlobalPrivate, nil, nil
 	}
-	content, found, err := gh.GetFile(owner, GlobalRepo, GlobalPath)
+	files, err := ReadGlobalFiles(gh, owner, []string{GlobalPath})
 	if err != nil {
-		return "", nil, fmt.Errorf("read %s/%s/%s: %w", owner, GlobalRepo, GlobalPath, err)
+		return "", nil, err
 	}
+	content, found := files[GlobalPath]
 	if !found {
 		return GlobalNoFunding, nil, nil
 	}
 	return GlobalPresent, content, nil
 }
 
-// maxConcurrentRepos bounds parallel gh calls, to stay within GitHub's
-// secondary rate limits while hiding most of each call's latency.
-const maxConcurrentRepos = 8
-
 // ReadGlobalFiles reads paths from the owner's GlobalRepo, and leaves out the absent ones.
 func ReadGlobalFiles(gh GitHub, owner string, paths []string) (map[string][]byte, error) {
-	files := make(map[string][]byte, len(paths))
-	for _, path := range paths {
-		content, found, err := gh.GetFile(owner, GlobalRepo, path)
-		if err != nil {
-			return nil, fmt.Errorf("read %s/%s/%s: %w", owner, GlobalRepo, path, err)
-		}
-		if found {
-			files[path] = content
-		}
+	found, err := gh.FindFiles(owner, []string{GlobalRepo}, paths)
+	if err != nil {
+		return nil, fmt.Errorf("read %s/%s: %w", owner, GlobalRepo, err)
+	}
+	files := make(map[string][]byte, len(found))
+	for _, file := range found {
+		files[file.Path] = file.Content
 	}
 	return files, nil
 }
+
+// A query's latency grows with its size: 8 concurrent queries of 25
+// repositories read 200 repositories in the time of one, while staying
+// within GitHub's secondary rate limits.
+const (
+	reposPerQuery        = 25
+	maxConcurrentQueries = 8
+)
 
 func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
 	repos, err := gh.ListRepos(owner)
@@ -145,16 +156,17 @@ func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
 	}
 	repos = slices.DeleteFunc(slices.Clone(repos), func(repo Repo) bool { return repo.Name == GlobalRepo })
 
-	found := make([][]funding.RepoFile, len(repos))
-	errs := make([]error, len(repos))
-	slots := make(chan struct{}, maxConcurrentRepos)
+	batches := slices.Collect(slices.Chunk(repos, reposPerQuery))
+	found := make([][]funding.RepoFile, len(batches))
+	errs := make([]error, len(batches))
+	slots := make(chan struct{}, maxConcurrentQueries)
 	var wg sync.WaitGroup
-	for i, repo := range repos {
+	for i, batch := range batches {
 		wg.Add(1)
 		slots <- struct{}{}
 		go func() {
 			defer func() { <-slots; wg.Done() }()
-			found[i], errs[i] = fundingFilesOf(gh, owner, repo)
+			found[i], errs[i] = fundingFilesOf(gh, owner, batch)
 		}()
 	}
 	wg.Wait()
@@ -164,21 +176,26 @@ func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
 	return slices.Concat(found...), nil
 }
 
-func fundingFilesOf(gh GitHub, owner string, repo Repo) ([]funding.RepoFile, error) {
-	var files []funding.RepoFile
-	for _, path := range fundingPaths {
-		content, found, err := gh.GetFile(owner, repo.Name, path)
-		if err != nil {
-			return nil, fmt.Errorf("read %s/%s/%s: %w", owner, repo.Name, path, err)
-		}
-		if found {
-			files = append(files, funding.RepoFile{
-				Repo: repo.Name, Path: path, Content: content,
-				Archived: repo.Archived, Fork: repo.Fork,
-			})
+func fundingFilesOf(gh GitHub, owner string, repos []Repo) ([]funding.RepoFile, error) {
+	byName := make(map[string]Repo, len(repos))
+	names := make([]string, len(repos))
+	for i, repo := range repos {
+		byName[repo.Name] = repo
+		names[i] = repo.Name
+	}
+	files, err := gh.FindFiles(owner, names, fundingPaths)
+	if err != nil {
+		return nil, fmt.Errorf("read FUNDING.yml files of %s: %w", owner, err)
+	}
+	repoFiles := make([]funding.RepoFile, len(files))
+	for i, file := range files {
+		repo := byName[file.Repo]
+		repoFiles[i] = funding.RepoFile{
+			Repo: file.Repo, Path: file.Path, Content: file.Content,
+			Archived: repo.Archived, Fork: repo.Fork,
 		}
 	}
-	return files, nil
+	return repoFiles, nil
 }
 
 func classifyAll(reference []byte, files []funding.RepoFile, includeForks bool) []Row {

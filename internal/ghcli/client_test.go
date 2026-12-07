@@ -101,23 +101,6 @@ func TestListRepos_otherUserUsesPublicEndpoint(t *testing.T) {
 	}
 }
 
-func TestGetFile(t *testing.T) {
-	runner := &fakeRunner{
-		answers: map[string]string{"repos/o/r/contents/FUNDING.yml": "github: me\n"},
-		missing: map[string]bool{"repos/o/r/contents/docs/FUNDING.yml": true},
-	}
-	client := ghcli.New(runner.run)
-
-	content, found, err := client.GetFile("o", "r", "FUNDING.yml")
-	if err != nil || !found || string(content) != "github: me\n" {
-		t.Fatalf("expected file, got %q found=%v err=%v", content, found, err)
-	}
-	_, found, err = client.GetFile("o", "r", "docs/FUNDING.yml")
-	if err != nil || found {
-		t.Fatalf("expected not found, got found=%v err=%v", found, err)
-	}
-}
-
 func TestGetRepo(t *testing.T) {
 	runner := &fakeRunner{
 		answers: map[string]string{"repos/o/.github": `{"name":".github","archived":false,"fork":false,"private":true}`},
@@ -135,9 +118,39 @@ func TestGetRepo(t *testing.T) {
 	}
 }
 
-func TestGetFile_propagatesOtherErrors(t *testing.T) {
+func TestFindFiles_propagatesRunErrors(t *testing.T) {
 	runner := &fakeRunner{}
-	if _, _, err := ghcli.New(runner.run).GetFile("o", "r", "FUNDING.yml"); err == nil {
+	if _, err := ghcli.New(runner.run).FindFiles("o", []string{"r"}, []string{"FUNDING.yml"}); err == nil {
 		t.Fatal("expected an error")
+	}
+}
+
+func TestFindFiles_readsEveryPathOfEveryRepositoryInOneQuery(t *testing.T) {
+	runner := &fakeRunner{answers: map[string]string{"graphql": `{"data": {
+		"r0": {"f0": {"text": "github: a\n"}, "f1": null},
+		"r1": {"f0": null, "f1": {"text": "github: b\n"}}}}`}}
+
+	files, err := ghcli.New(runner.run).FindFiles("o", []string{"a", "b"}, []string{"FUNDING.yml", "docs/FUNDING.yml"})
+
+	want := []scan.File{
+		{Repo: "a", Path: "FUNDING.yml", Content: []byte("github: a\n")},
+		{Repo: "b", Path: "docs/FUNDING.yml", Content: []byte("github: b\n")},
+	}
+	if err != nil || !reflect.DeepEqual(files, want) {
+		t.Fatalf("got %q, %v; want %q", files, err, want)
+	}
+	args := strings.Join(runner.calls[0], " ")
+	if len(runner.calls) != 1 || !strings.Contains(args, "-f r1=b") || !strings.Contains(args, "-f f1=HEAD:docs/FUNDING.yml") {
+		t.Fatalf("expected one query passing names and paths as variables, got %q", runner.calls)
+	}
+}
+
+func TestFindFiles_reportsGraphQLErrors(t *testing.T) {
+	runner := &fakeRunner{answers: map[string]string{"graphql": `{"data": {"r0": null}, "errors": [{"message": "rate limited"}]}`}}
+
+	_, err := ghcli.New(runner.run).FindFiles("o", []string{"a"}, []string{"FUNDING.yml"})
+
+	if err == nil || !strings.Contains(err.Error(), "rate limited") {
+		t.Fatalf("expected the GraphQL error, got %v", err)
 	}
 }
