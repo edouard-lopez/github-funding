@@ -63,3 +63,10 @@ func TestList_reportsGitHubErrors(t *testing.T) {
 		t.Fatalf("expected error, got code=%d err=%q", code, errOut)
 	}
 }
+
+func TestList_withoutAnyGlobalFileSuggestsFundingFlag(t *testing.T) {
+	code, _, errOut := run(t, fakeGitHub{}, "list", "me")
+	if code != 1 || !strings.Contains(errOut, "pass one with --funding") {
+		t.Fatalf("expected a hint at --funding, got code=%d err=%q", code, errOut)
+	}
+}
