@@ -262,7 +262,9 @@ func TestApply_publishesEveryFileThatChanges(t *testing.T) {
 	if got := strings.Join(targets(actions), ","); got != ".github/.github/SECURITY.md,.github/.github/ISSUE_TEMPLATE/bug.yml" {
 		t.Fatalf("expected only the changed files, got %s", got)
 	}
-	if title := actions[0].Change.Title; title != "chore: set the default SECURITY.md" {
-		t.Errorf("unexpected title %q", title)
+	for _, action := range actions { // the files share one pull request, and its title
+		if title := action.Change.Title; title != "chore: set the default SECURITY.md, bug.yml" {
+			t.Errorf("unexpected title %q", title)
+		}
 	}
 }
