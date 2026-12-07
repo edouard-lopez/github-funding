@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/edouard-lopez/github-funding/compare/v1.0.0...v1.1.0) (2026-12-07)
+
+
+### Features
+
+* **cli:** rename --global to --funding ([9eb95e1](https://github.com/edouard-lopez/github-funding/commit/9eb95e15dfebba7d4485a0fd540c0229dd7aa6bdfcb77f4e6107aefa9c1be6ed))
+
+
+### Bug Fixes
+
+* print the release version in prebuilt binaries ([d1c4cca](https://github.com/edouard-lopez/github-funding/commit/d1c4ccaf0e8e345c458f3dd85674fe867a82e345de4e341293e8f5ba334d72c2))
+
 ## 1.0.0 (2026-12-04)
 
 
