@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/edouard-lopez/github-funding/compare/v1.2.1...v1.2.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **validate:** reject a FUNDING.yml that repeats a key ([756ebc8](https://github.com/edouard-lopez/github-funding/commit/756ebc88510285fb75a7c255ebdf86bb383eecc29c0788bbdd96c54b9109217c))
+
 ## [1.2.1](https://github.com/edouard-lopez/github-funding/compare/v1.2.0...v1.2.1) (2026-12-07)
 
 
