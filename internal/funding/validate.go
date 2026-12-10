@@ -48,8 +48,16 @@ func isEmptyDocument(root yaml.Node) bool {
 func validateMapping(mapping *yaml.Node) []error {
 	var errs []error
 	platformsSet := 0
+	seen := map[string]bool{}
 	for i := 0; i < len(mapping.Content); i += 2 {
-		key, value := mapping.Content[i].Value, mapping.Content[i+1]
+		keyNode, value := mapping.Content[i], mapping.Content[i+1]
+		key := keyNode.Value
+		// YAML forbids repeated keys, and parsers disagree on which value wins.
+		if seen[key] {
+			errs = append(errs, fmt.Errorf("duplicate key %q on line %d", key, keyNode.Line))
+			continue
+		}
+		seen[key] = true
 		values, err := scalarValues(key, value)
 		if err != nil {
 			errs = append(errs, err)
