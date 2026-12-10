@@ -12,7 +12,8 @@ flowchart TD
     pr --> review["Release PR merges itself<br/>once CI passes"]
     review -- "push to main reruns the workflow" --> tag["release-please tags vX.Y.Z<br/>and publishes the GitHub release"]
     tag --> binaries["binaries job: GoReleaser builds<br/>Linux, macOS, Windows × amd64, arm64<br/>+ checksums.txt"]
-    binaries --> assets["Archives attached to the GitHub release"]
+    binaries --> attest["actions/attest signs each archive<br/>with the workflow's identity (Sigstore)"]
+    attest --> assets["Archives attached to the GitHub release"]
     assets --> proxy["pkg-go-dev job: requests vX.Y.Z<br/>from proxy.golang.org"]
     proxy --> pkgsite(["pkg.go.dev lists the version,<br/>go install …@latest gets it"])
 ```
@@ -25,6 +26,18 @@ The commit types since the last release decide the next version, see [Convention
 
 The `binaries` and `pkg-go-dev` jobs run after `release-please` in `release.yml`, only when it created a release.
 No separate workflow has to react to the tag.
+
+## Signed archives
+
+The `binaries` job signs a [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) for every archive listed in `checksums.txt`.
+There is no key to create, store or rotate: GitHub's OIDC token proves which repository, workflow and commit built the archive, Sigstore signs that statement, and GitHub keeps the attestation.
+Anyone verifies a download with:
+
+```sh
+gh attestation verify github-funding_X.Y.Z_linux_amd64.tar.gz --repo edouard-lopez/github-funding
+```
+
+Releases up to 1.2.1 have none: an archive can only be attested while it is built.
 
 ## Requirements
 
