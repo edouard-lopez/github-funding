@@ -35,6 +35,7 @@ func TestValidate_rejects(t *testing.T) {
 		"invalid yaml":         {"github: [unclosed", "invalid YAML"},
 		"not a mapping":        {"- github", "must be a mapping"},
 		"unknown key":          {"gihub: me", `unknown key "gihub"`},
+		"duplicate key":        {"github: a\ngithub: b", `duplicate key "github" on line 2`},
 		"obsolete lfx key":     {"github: me\nlfx_crowdfunding: x", `unknown key "lfx_crowdfunding"`},
 		"too many github":      {"github: [a, b, c, d, e]", `"github" accepts at most 4`},
 		"too many custom":      {"custom: [https://a, https://b, https://c, https://d, https://e]", `"custom" accepts at most 4`},
