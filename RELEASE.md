@@ -12,9 +12,9 @@ flowchart TD
     pr --> review["Release PR merges itself<br/>once CI passes"]
     review -- "push to main reruns the workflow" --> tag["release-please tags vX.Y.Z<br/>and publishes the GitHub release"]
     tag --> binaries["binaries job: GoReleaser builds<br/>Linux, macOS, Windows × amd64, arm64<br/>+ checksums.txt"]
-    binaries --> attest["actions/attest signs each archive<br/>with the workflow's identity (Sigstore)"]
-    attest --> assets["Archives attached to the GitHub release"]
-    assets --> proxy["pkg-go-dev job: requests vX.Y.Z<br/>from proxy.golang.org"]
+    binaries --> assets["Archives attached to the GitHub release"]
+    assets --> attest["actions/attest signs each archive<br/>with the workflow's identity (Sigstore)"]
+    attest --> proxy["pkg-go-dev job: requests vX.Y.Z<br/>from proxy.golang.org"]
     proxy --> pkgsite(["pkg.go.dev lists the version,<br/>go install …@latest gets it"])
 ```
 
