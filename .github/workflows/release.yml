@@ -39,6 +39,10 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the archives
+      id-token: write # sign with this workflow's identity, no key to keep
+      attestations: write # store the signed provenance on GitHub
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,6 +56,11 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Signs a provenance for every archive in checksums.txt: which repository,
+      # workflow and commit built it. Verify with `gh attestation verify FILE --repo OWNER/REPO`.
+      - uses: actions/attest@v4
+        with:
+          subject-checksums: dist/checksums.txt
 
   pkg-go-dev:
     needs: [release-please, binaries]

@@ -64,6 +64,7 @@ Download the archive for your system from the [latest release](https://github.co
 ```sh
 gh release download --repo edouard-lopez/github-funding --pattern '*linux_amd64.tar.gz' --pattern checksums.txt
 sha256sum --check --ignore-missing checksums.txt
+gh attestation verify github-funding_*_linux_amd64.tar.gz --repo edouard-lopez/github-funding  # releases after v1.2.1
 tar -xzf github-funding_*_linux_amd64.tar.gz github-funding
 sudo mv github-funding /usr/local/bin/
 ```
