@@ -71,6 +71,28 @@ sudo mv github-funding /usr/local/bin/
 
 </details>
 
+## Least privilege
+
+`gh auth login` grants the `repo` scope: every repository you can push to becomes writable by any program that runs `gh`.
+Give each run a [fine-grained personal access token][fine-grained-pat] instead, through the `GH_TOKEN` variable that `gh` reads before its stored login:
+
+```sh
+GH_TOKEN=github_pat_… github-funding list OWNER --global FUNDING.yml
+```
+
+| Command | Repository access | Permissions |
+| ------- | ----------------- | ----------- |
+| `validate` | none for a local file | none |
+| `list` | All repositories (it lists them) | Metadata: read, Contents: read |
+| `remove` | the repositories to clean | Metadata: read, Contents: read and write, Pull requests: read and write |
+| `apply` | the `.github` repository | Metadata: read, Contents: read and write, Pull requests: read and write |
+| `apply` when `.github` is missing | All repositories (to create it) | the `apply` ones, plus Administration: read and write |
+
+- A fine-grained token covers **one owner**: create one per user or organization.
+- Pick a **short expiration**, such as 7 days, and revoke the token once the run is done.
+- An organization can require an owner to approve fine-grained tokens, or forbid them: check its settings first.
+- Protect each default branch with a ruleset (require a pull request, block force pushes and deletion): this tool only opens pull requests, so a leaked token still cannot rewrite `main`.
+
 ## Usage
 
 > You provide your own `FUNDING.yml`: the tool **ships no default**, so it never publishes someone else's accounts. See GitHub's [FUNDING.yml format][funding].
@@ -219,3 +241,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this pr
 
 [health]: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
 [funding]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
+[fine-grained-pat]: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
