@@ -39,6 +39,7 @@ Releases come from Conventional Commits: release-please opens a release PR with 
 - Reach GitHub only through `gh`, so the CLI reuses the user's `gh auth login` and never handles tokens.
 - Follow clean code: small functions, intention-revealing names, comments only for the why.
 - Use Conventional Commits (`feat(scope): …`, `fix: …`, `ci: …`).
+- In workflows, pin every action to a full commit SHA with its version as a comment (`uses: actions/checkout@<sha> # v7`); Dependabot updates both. Set `permissions: {}` at the top and grant each job only what it uses.
 - When an AI agent writes a commit or PR, credit it with a `Co-Authored-By:` trailer. Never link to the agent's conversation or session: it can expose private data.
 
 ## Product decisions
