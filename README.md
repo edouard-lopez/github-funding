@@ -9,11 +9,10 @@
 **:bulb: Did you know?**
 > GitHub reads the `FUNDING.yml` and other [community health files][health] from the owner's public `.github` repository.
 > It applies to every repository that has no `FUNDING.yml` of its own.
+>
+> `github-funding` finds those per-repository files, so you can remove the redundant ones and rely on a single source of truth! :tada:
 
 [health]: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
-
-`github-funding` finds those per-repository files, so you can remove the redundant ones and rely on a single source of truth! :tada:
-
 
 * [Install](#install)
   * [With `go`](#with-go)
@@ -29,6 +28,9 @@
     * [`remove` command](#remove-command)
       * [`remove` flags](#remove-flags)
     * [Shell completion](#shell-completion)
+      * [Fish](#fish)
+      * [Bash](#bash)
+      * [Zsh](#zsh)
     * [Informational commands](#informational-commands)
       * [`version` command](#version-command)
       * [`help` command](#help-command)
@@ -44,7 +46,7 @@
 **requires**: Go `≥1.24`:
 
 ```sh
-go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
+❯ go install github.com/edouard-lopez/github-funding/cmd/github-funding@latest
 ```
 
 <details>
@@ -62,11 +64,15 @@ Download the archive for your system from the [latest release](https://github.co
 <summary>With <code>gh</code>, for example on Linux amd64:</summary>
 
 ```sh
-gh release download --repo edouard-lopez/github-funding --pattern '*linux_amd64.tar.gz' --pattern checksums.txt
-sha256sum --check --ignore-missing checksums.txt
-gh attestation verify github-funding_*_linux_amd64.tar.gz --repo edouard-lopez/github-funding  # releases after v1.2.1
-tar -xzf github-funding_*_linux_amd64.tar.gz github-funding
-sudo mv github-funding /usr/local/bin/
+❯ gh release download \
+    --repo edouard-lopez/github-funding \
+    --pattern '*linux_amd64.tar.gz' \
+    --pattern checksums.txt
+❯ sha256sum --check --ignore-missing checksums.txt
+❯ gh attestation verify github-funding_*_linux_amd64.tar.gz \
+    --repo edouard-lopez/github-funding  # releases after v1.2.1
+❯ tar -xzf github-funding_*_linux_amd64.tar.gz github-funding
+❯ mv github-funding $HOME/.local/bin/
 ```
 
 </details>
@@ -98,7 +104,7 @@ GH_TOKEN=github_pat_… github-funding list OWNER --global FUNDING.yml
 ## Usage
 
 > You provide your own `FUNDING.yml`: the tool **ships no default**, so it never publishes someone else's accounts. See GitHub's [FUNDING.yml format][funding].
- 
+
 Screenshots are available in [./docs/ directory](./docs/).
 
 ### Agent skill
@@ -107,8 +113,8 @@ Screenshots are available in [./docs/ directory](./docs/).
 It walks you through validate → list → apply → remove, and asks before every change.
 
 ```sh
-ln -s "$PWD/skills/github-funding" ~/.claude/skills/github-funding   # Claude Code
-ln -s "$PWD/skills/github-funding" ~/.agents/skills/github-funding   # Codex, Mistral Vibe
+❯ ln -s "$PWD/skills/github-funding" ~/.claude/skills/github-funding   # Claude Code
+❯ ln -s "$PWD/skills/github-funding" ~/.agents/skills/github-funding   # Codex, Mistral Vibe
 ```
 
 Its test prompts live in `skills/github-funding/evals/`.
@@ -116,7 +122,7 @@ Its test prompts live in `skills/github-funding/evals/`.
 ### CLI Usage
 
 ```
-github-funding <COMMAND> [OPTIONS]
+❯ github-funding <COMMAND> [OPTIONS]
 ```
 
 `list`, `remove` and `apply` show a spinner with the time elapsed while they read GitHub, then end with the time spent, such as `⏱ list took 1m10s`.
@@ -127,8 +133,8 @@ Both go to stderr, the spinner only in a terminal, so piping the output stays cl
 > Validate your `FUNDING.yml` against GitHub's documented format
 
 ```sh
-github-funding validate FUNDING.yml
-github-funding validate https://example.com/FUNDING.yml
+❯ github-funding validate FUNDING.yml
+❯ github-funding validate https://example.com/FUNDING.yml
 ```
 
 #### `list` command
@@ -136,8 +142,8 @@ github-funding validate https://example.com/FUNDING.yml
 > List every `FUNDING.yml` already present for an `<OWNER>` and compare it with the global one
 
 ```sh
-github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
-github-funding list <OWNER> --funding FUNDING.yml --diff # compares with your file
+❯ github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
+❯ github-funding list <OWNER> --funding FUNDING.yml --diff # compares with your file
 ```
 
 It ends with the repositories whose Sponsor button is off, such as `🙈 Sponsor button off in 2 repositories: a, b`.
@@ -156,9 +162,9 @@ It ends with the repositories whose Sponsor button is off, such as `🙈 Sponsor
 > Publish your `FUNDING.yml` and other [default community health files][health] to the owner's `.github` repository (preview, then apply)
 
 ```sh
-github-funding apply <OWNER> --funding FUNDING.yml # dry-run
-github-funding apply <OWNER> --funding FUNDING.yml --yes
-github-funding apply <OWNER> --security SECURITY.md \
+❯ github-funding apply <OWNER> --funding FUNDING.yml # dry-run
+❯ github-funding apply <OWNER> --funding FUNDING.yml --yes
+❯ github-funding apply <OWNER> --security SECURITY.md \
   --issue-template bug.yml --issue-template https://example.com/config.yml
 ```
 
@@ -203,8 +209,8 @@ Archived repositories, forks and the `.github` repository are skipped.
 > Open one pull request per repository to delete its own `FUNDING.yml`, so the global one applies (preview, then apply)
 
 ```sh
-github-funding remove <OWNER> --all              # dry-run, every removable file
-github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
+❯ github-funding remove <OWNER> --all              # dry-run, every removable file
+❯ github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 ```
 
 ##### `remove` flags
@@ -219,31 +225,41 @@ github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 
 #### Shell completion
 
-`github-funding completion SHELL` prints a completion script for commands and flags, with their descriptions.
-Load it in the current shell, or save it once so every new shell has it:
+`github-funding completion <SHELL>` prints a completion script for commands and flags, with their descriptions.
+Run `github-funding completion <SHELL> -h` for more options, including PowerShell.
+Load it in the current shell, or save it once so every new shell has it.
 
-```sh
-# bash (requires the bash-completion package)
-source <(github-funding completion bash)
-github-funding completion bash > ~/.local/share/bash-completion/completions/github-funding
+##### Fish
 
-# zsh (requires compinit in ~/.zshrc)
-source <(github-funding completion zsh)
-github-funding completion zsh > "${fpath[1]}/_github-funding"
-
-# fish
-github-funding completion fish | source
-github-funding completion fish > ~/.config/fish/completions/github-funding.fish
+```fish
+❯ github-funding completion fish | source
+❯ github-funding completion fish > ~/.config/fish/completions/github-funding.fish
 ```
 
-Run `github-funding completion SHELL -h` for more options, including PowerShell.
+##### Bash
+
+**requirements:** `bash-completion` package
+
+```sh
+❯ source <(github-funding completion bash)
+❯ github-funding completion bash > ~/.local/share/bash-completion/completions/github-funding
+```
+
+##### Zsh
+
+**requirements:** `compinit` in `~/.zshrc`  
+
+```sh
+❯ source <(github-funding completion zsh)
+❯ github-funding completion zsh > "${fpath[1]}/_github-funding"
+```
 
 #### Informational commands
 
 ##### `version` command
 
 ```sh
-github-funding version
+❯ github-funding version
 ```
 
 ##### `help` command
@@ -258,6 +274,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on contributing to this pr
 
 ## License [MIT](LICENSE)
 
-[health]: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
 [funding]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
 [fine-grained-pat]: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
