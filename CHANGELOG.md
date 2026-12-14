@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/edouard-lopez/github-funding/compare/v1.2.2...v1.3.0) (2026-12-14)
+
+
+### Features
+
+* **sponsorships:** turn on the Sponsor button of every repository ([e98bfca](https://github.com/edouard-lopez/github-funding/commit/e98bfca249e9580345333830ec2aa56b1489211fd898849b95a4b7a21b9fdbcc))
+
 ## [1.2.2](https://github.com/edouard-lopez/github-funding/compare/v1.2.1...v1.2.2) (2026-12-10)
 
 
