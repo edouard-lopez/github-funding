@@ -72,6 +72,8 @@ The first lines show the state of the owner's `.github` repository:
 
 If no repository has its own file, say so: the global file already applies everywhere.
 
+A last `🙈 Sponsor button off in N repositories` line means GitHub hides the button there, whatever `FUNDING.yml` says. Step 7 fixes it.
+
 ## 5. Publish the global file first
 
 Publish before removing anything, so no repository loses its Sponsor button in between.
@@ -113,9 +115,28 @@ github-funding remove OWNER REPO1 REPO2 --funding FUNDING.yml --yes  # after a y
 Use `--all` instead of repository names when the user chose all of them.
 Add `--forks` only if the user asked to include forks.
 
-## 7. Report
+## 7. Turn on the Sponsor button
+
+GitHub shows the button only in repositories whose Sponsorships setting is on, and it is off by default.
+If step 4 listed repositories with the button off, preview the change:
+
+```sh
+github-funding sponsorships OWNER          # preview
+```
+
+Tell the user this changes a repository setting directly, without a pull request, and needs Administration write access.
+Ask: "Turn on the Sponsor button in these repositories?" Only after a clear yes:
+
+```sh
+github-funding sponsorships OWNER --yes
+```
+
+Add `--forks` only if the user asked to include forks.
+
+## 8. Report
 
 List the pull request URLs the CLI printed, grouped by owner.
+List the repositories whose Sponsor button was turned on.
 Remind the user that nothing changes until those pull requests are merged.
 
 ## When a command fails

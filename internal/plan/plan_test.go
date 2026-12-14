@@ -127,6 +127,11 @@ func (f *fakeChanger) ProposeChange(owner, repo string, change plan.Change) (str
 	return "https://github.com/" + owner + "/" + repo + "/pull/1", nil
 }
 
+func (f *fakeChanger) EnableSponsorships(owner, repo string) error {
+	f.calls = append(f.calls, "sponsor "+owner+"/"+repo)
+	return nil
+}
+
 func TestPreview_describesActionsWithoutChangingGitHub(t *testing.T) {
 	actions, _ := plan.Apply("me", scan.GlobalMissing, []plan.File{globalFunding("github: me\n", "")})
 	var out bytes.Buffer

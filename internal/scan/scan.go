@@ -44,6 +44,8 @@ type GitHub interface {
 	GetRepo(owner, name string) (repo Repo, found bool, err error)
 	// FindFiles reads paths from each repository's default branch, and leaves out the absent ones.
 	FindFiles(owner string, repos, paths []string) ([]File, error)
+	// Sponsorships tells, for each repository, whether its Sponsor button is on.
+	Sponsorships(owner string, repos []string) (map[string]bool, error)
 }
 
 // GlobalState describes the owner's GlobalRepo.
@@ -78,6 +80,8 @@ type Result struct {
 	Global    GlobalState
 	Reference []byte
 	Rows      []Row
+	// SponsorshipsOff lists the repositories that hide the Sponsor button.
+	SponsorshipsOff []string
 }
 
 // Scan lists every FUNDING.yml of the owner and classifies each one.
@@ -93,15 +97,24 @@ func Scan(gh GitHub, owner string, opts Options) (Result, error) {
 	if reference == nil {
 		return Result{}, ErrNoGlobal
 	}
-	files, err := findFundingFiles(gh, owner)
+	repos, err := gh.ListRepos(owner)
+	if err != nil {
+		return Result{}, fmt.Errorf("list repositories of %s: %w", owner, err)
+	}
+	files, err := findFundingFiles(gh, owner, repos)
+	if err != nil {
+		return Result{}, err
+	}
+	off, err := SponsorshipsOff(gh, owner, repos, opts.IncludeForks)
 	if err != nil {
 		return Result{}, err
 	}
 	return Result{
-		Owner:     owner,
-		Global:    state,
-		Reference: reference,
-		Rows:      classifyAll(reference, files, opts.IncludeForks),
+		Owner:           owner,
+		Global:          state,
+		Reference:       reference,
+		Rows:            classifyAll(reference, files, opts.IncludeForks),
+		SponsorshipsOff: off,
 	}, nil
 }
 
@@ -149,11 +162,7 @@ const (
 	maxConcurrentQueries = 8
 )
 
-func findFundingFiles(gh GitHub, owner string) ([]funding.RepoFile, error) {
-	repos, err := gh.ListRepos(owner)
-	if err != nil {
-		return nil, fmt.Errorf("list repositories of %s: %w", owner, err)
-	}
+func findFundingFiles(gh GitHub, owner string, repos []Repo) ([]funding.RepoFile, error) {
 	repos = slices.DeleteFunc(slices.Clone(repos), func(repo Repo) bool { return repo.Name == GlobalRepo })
 
 	batches := slices.Collect(slices.Chunk(repos, reposPerQuery))

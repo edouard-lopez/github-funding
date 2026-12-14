@@ -31,6 +31,9 @@ type Kind string
 const (
 	CreateRepo    Kind = "create repository" // create the owner's public .github repository
 	ProposeChange Kind = "propose change"    // open a pull request that adds, updates or deletes a file
+	// EnableSponsorships turns on a repository's Sponsorships setting. A
+	// setting has no file, so it changes directly, without a pull request.
+	EnableSponsorships Kind = "enable sponsorships"
 )
 
 // Change is a one-file pull request. A nil Content deletes the file.
@@ -53,6 +56,7 @@ type Action struct {
 type Changer interface {
 	CreatePublicRepo(owner, name string) error
 	ProposeChange(owner, repo string, change Change) (prURL string, err error)
+	EnableSponsorships(owner, repo string) error
 }
 
 // Selection picks which repository files remove targets.
@@ -232,6 +236,11 @@ func apply(changer Changer, action Action, out Output) error {
 			return err
 		}
 		fmt.Fprintf(out, "✔ opened PR on %s: %s\n", target(action, out.Painter), url)
+	case EnableSponsorships:
+		if err := changer.EnableSponsorships(action.Owner, action.Repo); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, "✔ turned on the Sponsor button of", target(action, out.Painter))
 	}
 	return nil
 }
@@ -240,6 +249,8 @@ func describe(action Action, painter ansi.Painter) string {
 	switch {
 	case action.Kind == CreateRepo:
 		return "create public repository " + target(action, painter)
+	case action.Kind == EnableSponsorships:
+		return "turn on the Sponsor button of " + target(action, painter)
 	case action.removes():
 		return fmt.Sprintf("open PR on %s deleting %s", target(action, painter), action.Change.Path)
 	default:

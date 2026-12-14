@@ -15,8 +15,21 @@ import (
 const global = "github: me\n"
 
 type fakeGitHub struct {
-	repos []scan.Repo
-	files map[string]string // key: "repo/path"
+	repos    []scan.Repo
+	files    map[string]string // key: "repo/path"
+	sponsors map[string]bool   // repositories with the Sponsor button on
+	queries  *int              // counts Sponsorships calls when set
+}
+
+func (f fakeGitHub) Sponsorships(_ string, repos []string) (map[string]bool, error) {
+	if f.queries != nil {
+		*f.queries++
+	}
+	enabled := map[string]bool{}
+	for _, repo := range repos {
+		enabled[repo] = f.sponsors[repo]
+	}
+	return enabled, nil
 }
 
 func (f fakeGitHub) ListRepos(string) ([]scan.Repo, error) { return f.repos, nil }
