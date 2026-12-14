@@ -65,29 +65,45 @@ func TestSponsorships_reportsGraphQLErrors(t *testing.T) {
 	}
 }
 
-func TestEnableSponsorships_updatesTheRepositoryByItsID(t *testing.T) {
+func TestSetSponsorships_updatesTheRepositoryByItsID(t *testing.T) {
 	runner := &queryRunner{answers: map[string]string{
 		"repository(owner": `{"data": {"repository": {"id": "R_kgDO123"}}}`,
 		"updateRepository": `{"data": {"updateRepository": {"repository": {"hasSponsorshipsEnabled": true}}}}`,
 	}}
 
-	if err := ghcli.New(runner.run).EnableSponsorships("me", "off"); err != nil {
+	if err := ghcli.New(runner.run).SetSponsorships("me", "off", true); err != nil {
 		t.Fatal(err)
 	}
 
 	mutation := runner.calls[len(runner.calls)-1]
-	if !hasArg(mutation, "id=R_kgDO123") {
-		t.Errorf("mutation must target the repository id: %v", mutation)
+	if !hasArg(mutation, "id=R_kgDO123") || !hasArg(mutation, "enabled=true") {
+		t.Errorf("mutation must target the repository id and turn it on: %v", mutation)
 	}
 }
 
-func TestEnableSponsorships_failsWhenGitHubKeepsItOff(t *testing.T) {
+func TestSetSponsorships_turnsTheButtonOff(t *testing.T) {
+	runner := &queryRunner{answers: map[string]string{
+		"repository(owner": `{"data": {"repository": {"id": "R_1"}}}`,
+		"updateRepository": `{"data": {"updateRepository": {"repository": {"hasSponsorshipsEnabled": false}}}}`,
+	}}
+
+	if err := ghcli.New(runner.run).SetSponsorships("me", "on", false); err != nil {
+		t.Fatal(err)
+	}
+
+	mutation := runner.calls[len(runner.calls)-1]
+	if !hasArg(mutation, "enabled=false") {
+		t.Errorf("mutation must turn it off: %v", mutation)
+	}
+}
+
+func TestSetSponsorships_reportsGraphQLErrors(t *testing.T) {
 	runner := &queryRunner{answers: map[string]string{
 		"repository(owner": `{"data": {"repository": {"id": "R_1"}}}`,
 		"updateRepository": `{"data": {"updateRepository": null}, "errors": [{"message": "Resource not accessible by integration"}]}`,
 	}}
 
-	err := ghcli.New(runner.run).EnableSponsorships("me", "off")
+	err := ghcli.New(runner.run).SetSponsorships("me", "off", true)
 
 	if err == nil || !strings.Contains(err.Error(), "Resource not accessible") {
 		t.Fatalf("expected the GraphQL error, got %v", err)

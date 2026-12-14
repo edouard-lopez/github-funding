@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -35,8 +36,8 @@ func (c Client) Sponsorships(owner string, repos []string) (map[string]bool, err
 	return enabled, nil
 }
 
-// EnableSponsorships turns on the Sponsor button of one repository.
-func (c Client) EnableSponsorships(owner, repo string) error {
+// SetSponsorships turns the Sponsor button of one repository on or off.
+func (c Client) SetSponsorships(owner, repo string, enabled bool) error {
 	var found struct{ Repository *struct{ ID string } }
 	err := c.graphQL([]string{"api", "graphql", "-f", "owner=" + owner, "-f", "name=" + repo,
 		"-f", "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id } }",
@@ -47,8 +48,10 @@ func (c Client) EnableSponsorships(owner, repo string) error {
 	if found.Repository == nil {
 		return fmt.Errorf("%s/%s not found", owner, repo)
 	}
+	// -F sends enabled as a GraphQL Boolean; -f would send a string.
 	return c.graphQL([]string{"api", "graphql", "-f", "id=" + found.Repository.ID,
-		"-f", "query=mutation($id: ID!) { updateRepository(input: {repositoryId: $id, hasSponsorshipsEnabled: true}) { repository { hasSponsorshipsEnabled } } }",
+		"-F", "enabled=" + strconv.FormatBool(enabled),
+		"-f", "query=mutation($id: ID!, $enabled: Boolean!) { updateRepository(input: {repositoryId: $id, hasSponsorshipsEnabled: $enabled}) { repository { hasSponsorshipsEnabled } } }",
 	}, &struct{}{})
 }
 

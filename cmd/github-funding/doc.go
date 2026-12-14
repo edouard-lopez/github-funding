@@ -24,7 +24,9 @@
 //	github-funding <COMMAND> [OPTIONS]
 //
 // apply and remove only preview their changes unless --yes is set. Every
-// change opens a ready-for-review pull request, never a direct commit.
+// file change opens a ready-for-review pull request, never a direct commit.
+// The Sponsorships setting is the exception: a setting has no file to
+// propose, so apply changes it directly.
 //
 // # Validate a FUNDING.yml
 //
@@ -55,11 +57,20 @@
 //	github-funding apply OWNER --security SECURITY.md \
 //	  --issue-template bug.yml --issue-template https://example.com/config.yml
 //
-// Each flag takes a local file or an http(s) URL, and at least one is
-// required. Unchanged files are skipped; the others share one pull request.
+// Each file flag takes a local file or an http(s) URL. Give at least one,
+// or a sponsorships flag. Unchanged files are skipped; the others share one pull request.
 //
 // --funding replaces --global, which still works in list, apply and remove
 // but prints a deprecation warning.
+//
+// A FUNDING.yml only fills the Sponsor button: GitHub shows it only in
+// repositories whose Sponsorships setting is on, and it is off by default.
+// Turn it on or off in the given repositories, or in all of them:
+//
+//	github-funding apply OWNER --enable-sponsorships --all         # preview
+//	github-funding apply OWNER REPO... --disable-sponsorships --yes
+//
+// Archived repositories, forks and the .github repository are skipped.
 //
 // Flags:
 //   - --funding FILE|URL: .github/FUNDING.yml, after validating it.
@@ -72,6 +83,10 @@
 //   - --pull-request-template FILE|URL: .github/pull_request_template.md.
 //   - --issue-template FILE|URL: .github/ISSUE_TEMPLATE/, under its file name (repeatable).
 //   - --discussion-template FILE|URL: .github/DISCUSSION_TEMPLATE/, under its file name (repeatable).
+//   - --enable-sponsorships: turn on the Sponsor button of REPO... or --all.
+//   - --disable-sponsorships: turn off the Sponsor button of REPO... or --all.
+//   - --all: with a sponsorships flag, target every repository but archived ones and forks.
+//   - --forks: with a sponsorships flag, target forks too.
 //   - --no-color: disable colors (also off when piped or with NO_COLOR set).
 //   - --yes: apply the changes instead of previewing them.
 //

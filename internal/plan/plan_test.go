@@ -127,8 +127,9 @@ func (f *fakeChanger) ProposeChange(owner, repo string, change plan.Change) (str
 	return "https://github.com/" + owner + "/" + repo + "/pull/1", nil
 }
 
-func (f *fakeChanger) EnableSponsorships(owner, repo string) error {
-	f.calls = append(f.calls, "sponsor "+owner+"/"+repo)
+func (f *fakeChanger) SetSponsorships(owner, repo string, enabled bool) error {
+	state := map[bool]string{true: "on", false: "off"}[enabled]
+	f.calls = append(f.calls, "sponsor "+state+" "+owner+"/"+repo)
 	return nil
 }
 

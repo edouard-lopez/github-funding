@@ -64,7 +64,7 @@ func newRootCommand(env Env) *cobra.Command {
 		Use:   "github-funding",
 		Short: "Manage FUNDING.yml and community health files of a GitHub owner",
 		Long: "github-funding lists, publishes and removes the FUNDING.yml and community health files of a GitHub owner.\n\n" +
-			"remove, apply and sponsorships only preview changes unless --yes is set.",
+			"remove and apply only preview changes unless --yes is set.",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				return usageError(fmt.Errorf("unknown command %q", args[0]))
@@ -81,7 +81,6 @@ func newRootCommand(env Env) *cobra.Command {
 		newListCommand(env),
 		newRemoveCommand(env),
 		newApplyCommand(env),
-		newSponsorshipsCommand(env),
 		newVersionCommand(env),
 	)
 	return root
