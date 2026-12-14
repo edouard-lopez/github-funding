@@ -24,6 +24,11 @@ func (f *fakeChanger) ProposeChange(owner, repo string, change plan.Change) (str
 	return "https://github.com/" + owner + "/" + repo + "/pull/1", nil
 }
 
+func (f *fakeChanger) EnableSponsorships(owner, repo string) error {
+	f.calls = append(f.calls, "sponsor "+owner+"/"+repo)
+	return nil
+}
+
 func runChange(t *testing.T, gh scan.GitHub, args ...string) (int, string, string, *fakeChanger) {
 	t.Helper()
 	changer := &fakeChanger{}

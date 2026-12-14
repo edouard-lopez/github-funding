@@ -12,7 +12,18 @@ import (
 	"github.com/edouard-lopez/github-funding/internal/scan"
 )
 
-type fakeGitHub struct{ files map[string]string }
+type fakeGitHub struct {
+	files    map[string]string
+	sponsors map[string]bool // repositories with the Sponsor button on
+}
+
+func (f fakeGitHub) Sponsorships(_ string, repos []string) (map[string]bool, error) {
+	enabled := map[string]bool{}
+	for _, repo := range repos {
+		enabled[repo] = f.sponsors[repo]
+	}
+	return enabled, nil
+}
 
 func (fakeGitHub) ListRepos(string) ([]scan.Repo, error) {
 	return []scan.Repo{{Name: ".github"}, {Name: "other"}}, nil

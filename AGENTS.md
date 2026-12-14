@@ -47,8 +47,9 @@ Releases come from Conventional Commits: release-please opens a release PR with 
 Keep these unless the maintainer changes them:
 
 - **No default content.** The user always provides their own `FUNDING.yml` and community health files, as a file or URL; never ship or suggest someone's.
-- **Dry-run by default.** `apply` and `remove` only preview; `--yes` changes GitHub. The skill asks for confirmation before any `--yes`.
+- **Dry-run by default.** `apply`, `remove` and `sponsorships` only preview; `--yes` changes GitHub. The skill asks for confirmation before any `--yes`.
 - **Pull requests, not direct commits.** Every change opens one PR per repository, ready for review (not draft), on branch `chore/global-funding-yml`.
+- **Settings change directly.** `sponsorships` turns on each repository's Sponsorships setting with the GraphQL `updateRepository` mutation (no REST endpoint): a setting has no file to propose in a PR. `list` reports the repositories where it is off.
 - **Apply before remove,** so no repository loses its Sponsor button in between.
 - **Search all three locations** GitHub reads: repository root, `.github/` and `docs/`.
 - **Archived repositories are never changed.** Forks are skipped unless `--forks` is passed.

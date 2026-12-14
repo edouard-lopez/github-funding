@@ -41,6 +41,18 @@ func Render(out io.Writer, result scan.Result, opts Options) {
 	fmt.Fprintf(out, "Global  %s/%s\n  %s\n\n", result.Owner, scan.GlobalRepo, paint(globalLabels[result.Global], opts))
 	renderRows(out, result.Rows, opts)
 	fmt.Fprintf(out, "\n%s\n", summary(result.Rows))
+	renderSponsorshipsOff(out, result, opts)
+}
+
+// renderSponsorshipsOff warns about repositories where GitHub hides the
+// Sponsor button whatever their FUNDING.yml says.
+func renderSponsorshipsOff(out io.Writer, result scan.Result, opts Options) {
+	if len(result.SponsorshipsOff) == 0 {
+		return
+	}
+	warning := label{color: ansi.Yellow, text: fmt.Sprintf("🙈 Sponsor button off in %d repositories: %s",
+		len(result.SponsorshipsOff), strings.Join(result.SponsorshipsOff, ", "))}
+	fmt.Fprintf(out, "\n%s\n  run: github-funding sponsorships %s\n", paint(warning, opts), result.Owner)
 }
 
 func renderRows(out io.Writer, rows []scan.Row, opts Options) {

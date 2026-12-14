@@ -28,6 +28,8 @@
       * [`apply` flags](#apply-flags)
     * [`remove` command](#remove-command)
       * [`remove` flags](#remove-flags)
+    * [`sponsorships` command](#sponsorships-command)
+      * [`sponsorships` flags](#sponsorships-flags)
     * [Shell completion](#shell-completion)
     * [Informational commands](#informational-commands)
       * [`version` command](#version-command)
@@ -83,15 +85,17 @@ GH_TOKEN=github_pat_… github-funding list OWNER --global FUNDING.yml
 | Command | Repository access | Permissions |
 | ------- | ----------------- | ----------- |
 | `validate` | none for a local file | none |
-| `list` | All repositories (it lists them) | Metadata: read, Contents: read |
+| `list` | All repositories (it lists them) | Metadata: read, Contents: read, Administration: read (Sponsor buttons) |
 | `remove` | the repositories to clean | Metadata: read, Contents: read and write, Pull requests: read and write |
 | `apply` | the `.github` repository | Metadata: read, Contents: read and write, Pull requests: read and write |
 | `apply` when `.github` is missing | All repositories (to create it) | the `apply` ones, plus Administration: read and write |
+| `sponsorships` | All repositories (it lists them) | Metadata: read, Administration: read and write |
 
 - A fine-grained token covers **one owner**: create one per user or organization.
 - Pick a **short expiration**, such as 7 days, and revoke the token once the run is done.
 - An organization can require an owner to approve fine-grained tokens, or forbid them: check its settings first.
 - Protect each default branch with a ruleset (require a pull request, block force pushes and deletion): this tool only opens pull requests, so a leaked token still cannot rewrite `main`.
+- `sponsorships` is the only command that changes a setting directly: a setting has no file to propose in a pull request. Give Administration write only to that run.
 
 ## Usage
 
@@ -102,7 +106,7 @@ Screenshots are available in [./docs/ directory](./docs/).
 ### Agent skill
 
 [`skills/github-funding/SKILL.md`](skills/github-funding/SKILL.md) follows the [Agent Skills](https://agentskills.io) format.
-It walks you through validate → list → apply → remove, and asks before every change.
+It walks you through validate → list → apply → remove → sponsorships, and asks before every change.
 
 ```sh
 ln -s "$PWD/skills/github-funding" ~/.claude/skills/github-funding   # Claude Code
@@ -117,7 +121,7 @@ Its test prompts live in `skills/github-funding/evals/`.
 github-funding <COMMAND> [OPTIONS]
 ```
 
-`list`, `remove` and `apply` show a spinner with the time elapsed while they read GitHub, then end with the time spent, such as `⏱ list took 1m10s`.
+`list`, `remove`, `apply` and `sponsorships` show a spinner with the time elapsed while they read GitHub, then end with the time spent, such as `⏱ list took 1m10s`.
 Both go to stderr, the spinner only in a terminal, so piping the output stays clean.
 
 #### `validate` command
@@ -137,6 +141,8 @@ github-funding validate https://example.com/FUNDING.yml
 github-funding list <OWNER> --diff                      # compares with <OWNER>/.github
 github-funding list <OWNER> --funding FUNDING.yml --diff # compares with your file
 ```
+
+It ends with the repositories whose Sponsor button is off, such as `🙈 Sponsor button off in 2 repositories: a, b`.
 
 ##### `list` flags
 
@@ -198,6 +204,28 @@ github-funding remove <OWNER> <REPO>... --yes    # only the given repositories
 | `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
 | `--yes` | Apply the changes; without it, this command only previews them. |
 
+#### `sponsorships` command
+
+> Turn on the Sponsor button of every repository where it is off (preview, then apply)
+
+A `FUNDING.yml` only fills the Sponsor button: GitHub shows it only in repositories whose **Sponsorships** setting is on (_Settings → General → Features_).
+The setting is off by default, and GitHub offers no REST endpoint for it: this command uses the GraphQL `updateRepository` mutation.
+
+```sh
+github-funding sponsorships <OWNER>        # dry-run
+github-funding sponsorships <OWNER> --yes  # changes the setting directly, no pull request
+```
+
+Archived repositories, forks and the `.github` repository are skipped.
+
+##### `sponsorships` flags
+
+| flag | description |
+| ---- | ----------- |
+| `--forks` | Turn it on in forks too. |
+| `--no-color` | Disable colors (also off when piped or with `NO_COLOR` set). |
+| `--yes` | Apply the changes; without it, this command only previews them. |
+
 #### Shell completion
 
 `github-funding completion SHELL` prints a completion script for commands and flags, with their descriptions.
@@ -231,7 +259,7 @@ github-funding version
 
 > Print the commands and their descriptions. Alias `-h` and `--help`.
 
-Use `github-funding COMMAND -h` to print usage, description, and flags for `validate`, `list`, `apply`, or `remove`.
+Use `github-funding COMMAND -h` to print usage, description, and flags for `validate`, `list`, `apply`, `remove`, or `sponsorships`.
 
 ## Contributing
 

@@ -129,3 +129,24 @@ func TestRender_plainDiffHasNoEscapeCodes(t *testing.T) {
 		t.Errorf("expected an uncolored diff in:\n%q", out)
 	}
 }
+
+func TestRender_listsRepositoriesWithTheSponsorButtonOff(t *testing.T) {
+	result := sample()
+	result.SponsorshipsOff = []string{"a", "b"}
+	var out bytes.Buffer
+
+	report.Render(&out, result, report.Options{})
+
+	want := "🙈 Sponsor button off in 2 repositories: a, b\n  run: github-funding sponsorships me"
+	if !strings.Contains(out.String(), want) {
+		t.Errorf("missing %q in:\n%s", want, out.String())
+	}
+}
+
+func TestRender_saysNothingWhenEverySponsorButtonIsOn(t *testing.T) {
+	out := render(t, report.Options{})
+
+	if strings.Contains(out, "Sponsor button") {
+		t.Errorf("unexpected Sponsor button line:\n%s", out)
+	}
+}
