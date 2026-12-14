@@ -55,10 +55,10 @@ func sponsorshipRepos() []scan.Repo {
 	}
 }
 
-func TestSponsorshipsOff_skipsArchivedForksAndGlobal(t *testing.T) {
+func TestSponsorshipsToChange_skipsArchivedForksAndGlobal(t *testing.T) {
 	gh := fakeGitHub{sponsors: map[string]bool{"on": true}}
 
-	off, err := scan.SponsorshipsOff(gh, "me", sponsorshipRepos(), false)
+	off, err := scan.SponsorshipsToChange(gh, "me", sponsorshipRepos(), true, false)
 
 	if err != nil {
 		t.Fatal(err)
@@ -68,15 +68,28 @@ func TestSponsorshipsOff_skipsArchivedForksAndGlobal(t *testing.T) {
 	}
 }
 
-func TestSponsorshipsOff_includeForks(t *testing.T) {
+func TestSponsorshipsToChange_includeForks(t *testing.T) {
 	gh := fakeGitHub{sponsors: map[string]bool{"on": true}}
 
-	off, err := scan.SponsorshipsOff(gh, "me", sponsorshipRepos(), true)
+	off, err := scan.SponsorshipsToChange(gh, "me", sponsorshipRepos(), true, true)
 
 	if err != nil {
 		t.Fatal(err)
 	}
 	if fmt.Sprint(off) != "[off copy]" {
 		t.Fatalf("expected [off copy], got %v", off)
+	}
+}
+
+func TestSponsorshipsToChange_findsTheButtonsToTurnOff(t *testing.T) {
+	gh := fakeGitHub{sponsors: map[string]bool{"on": true, "copy": true}}
+
+	on, err := scan.SponsorshipsToChange(gh, "me", sponsorshipRepos(), false, false)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(on) != "[on]" {
+		t.Fatalf("expected [on], got %v", on)
 	}
 }

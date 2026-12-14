@@ -137,7 +137,7 @@ func TestRender_listsRepositoriesWithTheSponsorButtonOff(t *testing.T) {
 
 	report.Render(&out, result, report.Options{})
 
-	want := "🙈 Sponsor button off in 2 repositories: a, b\n  run: github-funding sponsorships me"
+	want := "🙈 Sponsor button off in 2 repositories: a, b\n  run: github-funding apply me --enable-sponsorships --all"
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("missing %q in:\n%s", want, out.String())
 	}

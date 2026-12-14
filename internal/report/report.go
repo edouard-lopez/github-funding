@@ -52,7 +52,7 @@ func renderSponsorshipsOff(out io.Writer, result scan.Result, opts Options) {
 	}
 	warning := label{color: ansi.Yellow, text: fmt.Sprintf("🙈 Sponsor button off in %d repositories: %s",
 		len(result.SponsorshipsOff), strings.Join(result.SponsorshipsOff, ", "))}
-	fmt.Fprintf(out, "\n%s\n  run: github-funding sponsorships %s\n", paint(warning, opts), result.Owner)
+	fmt.Fprintf(out, "\n%s\n  run: github-funding apply %s --enable-sponsorships --all\n", paint(warning, opts), result.Owner)
 }
 
 func renderRows(out io.Writer, rows []scan.Row, opts Options) {

@@ -24,24 +24,24 @@ func ReadSponsorships(gh GitHub, owner string, repos []Repo) (map[string]bool, e
 	return enabled, nil
 }
 
-// SponsorshipsOff lists the repositories whose Sponsor button is off.
-// FUNDING.yml only fills the button: GitHub shows it only when the
-// repository's Sponsorships setting is on. Archived repositories are
-// read-only and the .github repository only holds defaults, so both are
-// left out; forks too, unless includeForks.
-func SponsorshipsOff(gh GitHub, owner string, repos []Repo, includeForks bool) ([]string, error) {
+// SponsorshipsToChange lists the repositories whose Sponsor button is not
+// in the enabled state. FUNDING.yml only fills the button: GitHub shows it
+// only when the repository's Sponsorships setting is on. Archived
+// repositories are read-only and the .github repository only holds
+// defaults, so both are left out; forks too, unless includeForks.
+func SponsorshipsToChange(gh GitHub, owner string, repos []Repo, enabled, includeForks bool) ([]string, error) {
 	targets := slices.DeleteFunc(slices.Clone(repos), func(repo Repo) bool {
 		return repo.Archived || repo.Name == GlobalRepo || (repo.Fork && !includeForks)
 	})
-	enabled, err := ReadSponsorships(gh, owner, targets)
+	states, err := ReadSponsorships(gh, owner, targets)
 	if err != nil {
 		return nil, err
 	}
-	var off []string
+	var toChange []string
 	for _, repo := range targets {
-		if !enabled[repo.Name] {
-			off = append(off, repo.Name)
+		if states[repo.Name] != enabled {
+			toChange = append(toChange, repo.Name)
 		}
 	}
-	return off, nil
+	return toChange, nil
 }

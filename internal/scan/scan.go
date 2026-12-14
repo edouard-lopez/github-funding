@@ -105,7 +105,7 @@ func Scan(gh GitHub, owner string, opts Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	off, err := SponsorshipsOff(gh, owner, repos, opts.IncludeForks)
+	off, err := SponsorshipsToChange(gh, owner, repos, true, opts.IncludeForks)
 	if err != nil {
 		return Result{}, err
 	}

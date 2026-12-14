@@ -121,15 +121,19 @@ GitHub shows the button only in repositories whose Sponsorships setting is on, a
 If step 4 listed repositories with the button off, preview the change:
 
 ```sh
-github-funding sponsorships OWNER          # preview
+github-funding apply OWNER --enable-sponsorships --all   # preview
 ```
+
+Offer the listed repositories too: the user may pick some (`apply OWNER REPO1 REPO2 --enable-sponsorships`).
 
 Tell the user this changes a repository setting directly, without a pull request, and needs Administration write access.
 Ask: "Turn on the Sponsor button in these repositories?" Only after a clear yes:
 
 ```sh
-github-funding sponsorships OWNER --yes
+github-funding apply OWNER --enable-sponsorships --all --yes
 ```
+
+To hide the button again, use `--disable-sponsorships` the same way.
 
 Add `--forks` only if the user asked to include forks.
 
