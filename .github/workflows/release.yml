@@ -3,12 +3,25 @@ name: release
 on:
   push:
     branches: [main]
+  # Rebuilds the binaries of an existing release, such as one whose binaries job failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build, such as v1.3.0
+        required: true
+
+# Two pushes in a row start two runs, and both could publish the same release.
+# Runs wait for each other instead; none is cancelled, so no release is lost.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 # Each job asks for what it needs: a compromised step gets no more.
 permissions: {}
 
 jobs:
   release-please:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     # Every write goes through the GitHub App token, not GITHUB_TOKEN.
     permissions: {}
@@ -38,15 +51,25 @@ jobs:
   # Runs here, only when release-please created a release: no tag-triggered workflow to keep in sync.
   binaries:
     needs: release-please
-    if: needs.release-please.outputs.created == 'true'
+    # always() runs it on workflow_dispatch, where release-please is skipped.
+    if: always() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     permissions:
       contents: write # upload the archives
       id-token: write # sign with this workflow's identity, no key to keep
       attestations: write # store the signed provenance on GitHub
     steps:
+      - id: tag
+        run: echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ needs.release-please.outputs.tag || inputs.tag }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The tag, not the commit that started the run: a later push can release
+          # a commit this run did not start from, and GoReleaser builds HEAD's tag.
+          ref: ${{ steps.tag.outputs.tag }}
           fetch-depth: 0 # GoReleaser reads the tags
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
@@ -64,11 +87,11 @@ jobs:
           subject-checksums: dist/checksums.txt
 
   pkg-go-dev:
-    needs: [release-please, binaries]
+    needs: binaries
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       # Fetching the version through the Go proxy makes pkg.go.dev index it.
       - run: curl --fail --silent --show-error "https://proxy.golang.org/github.com/${GITHUB_REPOSITORY}/@v/${TAG}.info"
         env:
-          TAG: ${{ needs.release-please.outputs.tag }}
+          TAG: ${{ needs.binaries.outputs.tag }}
