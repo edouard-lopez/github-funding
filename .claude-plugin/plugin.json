@@ -1,10 +1,16 @@
 {
   "name": "github-funding",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Set up one global FUNDING.yml (GitHub Sponsor button) for a user or organization, and clean up per-repository copies.",
-  "author": { "name": "Édouard Lopez" },
+  "author": {
+    "name": "Édouard Lopez"
+  },
   "homepage": "https://github.com/edouard-lopez/github-funding",
   "repository": "https://github.com/edouard-lopez/github-funding",
   "license": "MIT",
-  "keywords": ["github", "funding", "sponsors"]
+  "keywords": [
+    "github",
+    "funding",
+    "sponsors"
+  ]
 }
