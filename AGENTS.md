@@ -18,6 +18,7 @@ The tool publishes that global file and removes redundant per-repository copies.
 | `internal/spinner` | animates a message with the elapsed time on a terminal |
 | `internal/ansi` | colors terminal text, only when enabled |
 | `internal/ghcli` | implements `scan.GitHub` and `plan.Changer` by running `gh api` |
+| `docs/assets` | README screenshots, one per command: dry-run only, never showing a private repository |
 | `skills/github-funding` | portable `SKILL.md` (Agent Skills format) and its eval cases |
 
 ## Commands

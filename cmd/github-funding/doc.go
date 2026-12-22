@@ -4,11 +4,11 @@
 //
 // GitHub reads a default FUNDING.yml, and other [community health files],
 // from the owner's public .github repository. They apply to every repository
-// that has no file of its own. github-funding publishes those files and finds
-// the redundant per-repository copies, so you can remove them.
+// without its own copy. github-funding publishes these files, then finds and
+// removes redundant copies of FUNDING.yml.
 //
-// You always provide your own files: the tool ships no default, so it never
-// publishes someone else's accounts. See GitHub's [FUNDING.yml format].
+// You provide your own FUNDING.yml or other health files: the tool ships no
+// default, so it never publishes someone else's accounts. See GitHub's [FUNDING.yml format].
 //
 // # Install
 //
@@ -23,24 +23,28 @@
 //
 //	github-funding <COMMAND> [OPTIONS]
 //
-// apply and remove only preview their changes unless --yes is set. Every
-// file change opens a ready-for-review pull request, never a direct commit.
-// The Sponsorships setting is the exception: a setting has no file to
-// propose, so apply changes it directly.
+// Commands are non-destructive by default: add --yes to apply changes. Every
+// file change opens a pull request, never a direct commit. Only the
+// Sponsorships setting, which has no file to propose, changes directly.
+//
+// The spinner and the time spent go to stderr, so piped output stays clean.
 //
 // # Validate a FUNDING.yml
 //
 // Check a file or URL against GitHub's documented keys:
 //
 //	github-funding validate FUNDING.yml
+//	github-funding validate https://example.com/FUNDING.yml
 //
 // # List the FUNDING.yml files of an owner
 //
 // List every FUNDING.yml of OWNER's repositories, in the repository root,
 // .github/ and docs/, and compare each with the global one:
 //
-//	github-funding list OWNER --diff                       # compare with OWNER/.github
-//	github-funding list OWNER --funding FUNDING.yml --diff # compare with your file
+//	github-funding list OWNER --diff                # compare with OWNER/.github
+//	github-funding list OWNER --funding FUNDING.yml # compare with your file
+//
+// If OWNER/.github has no FUNDING.yml yet, list and remove need --funding.
 //
 // Flags:
 //   - --funding FILE|URL: compare with it instead of the owner's .github/FUNDING.yml.
@@ -55,24 +59,25 @@
 //	github-funding apply OWNER --funding FUNDING.yml       # preview
 //	github-funding apply OWNER --funding FUNDING.yml --yes # open the pull request
 //	github-funding apply OWNER --security SECURITY.md \
-//	  --issue-template bug.yml --issue-template https://example.com/config.yml
+//	                           --issue-template bug.yml \
+//	                           --issue-template https://example.com/config.yml
 //
-// Each file flag takes a local file or an http(s) URL. Give at least one,
-// or a sponsorships flag. Unchanged files are skipped; the others share one pull request.
+// Give at least one file or sponsorships flag. apply skips unchanged files
+// and publishes the others in one pull request.
 //
-// --funding replaces --global, which still works in list, apply and remove
-// but prints a deprecation warning.
+// # Enable Sponsorships visibility
 //
-// A FUNDING.yml only fills the Sponsor button: GitHub shows it only in
-// repositories whose Sponsorships setting is on, and it is off by default.
-// Turn it on or off in the given repositories, or in all of them:
+// GitHub shows the Sponsor button only in repositories whose Sponsorships
+// setting (Settings > General > Features) is on. It is off by default: turn
+// it on with --enable-sponsorships, directly and without a pull request:
 //
-//	github-funding apply OWNER --enable-sponsorships --all         # preview
-//	github-funding apply OWNER REPO... --disable-sponsorships --yes
+//	github-funding apply OWNER --enable-sponsorships --all          # preview, every repository
+//	github-funding apply OWNER REPO... --disable-sponsorships --yes # only the given repositories
 //
-// Archived repositories, forks and the .github repository are skipped.
+// It skips archived repositories, forks (unless --forks is set) and the
+// .github repository.
 //
-// Flags:
+// apply flags:
 //   - --funding FILE|URL: .github/FUNDING.yml, after validating it.
 //   - --accessibility FILE|URL: .github/ACCESSIBILITY.md.
 //   - --code-of-conduct FILE|URL: .github/CODE_OF_CONDUCT.md.
@@ -96,8 +101,8 @@
 // global one applies. Publish the global file first, so no repository loses
 // its Sponsor button in between:
 //
-//	github-funding remove OWNER --all            # preview every removable file
-//	github-funding remove OWNER REPO... --yes    # only the given repositories
+//	github-funding remove OWNER --all           # preview every removable file
+//	github-funding remove OWNER REPO... --yes   # only the given repositories
 //
 // Archived repositories are never changed.
 //
@@ -110,10 +115,12 @@
 //
 // # Shell completion
 //
-// Print a completion script for bash, zsh, fish or powershell, and load it:
+// Print a completion script for fish, bash, zsh or powershell. Save it for
+// every new shell, then source the file to use it in the current one:
 //
-//	github-funding completion fish | source
-//	source <(github-funding completion bash)
+//	github-funding completion fish > $__fish_config_dir/completions/github-funding.fish
+//	github-funding completion bash > ~/.local/share/bash-completion/completions/github-funding
+//	github-funding completion zsh > "${fpath[1]}/_github-funding"
 //
 // # Other commands
 //
