@@ -1,5 +1,6 @@
 # github-funding
 
+[![CI](https://github.com/edouard-lopez/github-funding/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/edouard-lopez/github-funding/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/edouard-lopez/github-funding.svg)](https://pkg.go.dev/github.com/edouard-lopez/github-funding)
 
 > Show a **Sponsor** button on every repository of a GitHub user or organization with a single `FUNDING.yml`.
