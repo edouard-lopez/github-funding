@@ -115,13 +115,24 @@ Instead, give each run a [fine-grained personal access token][fine-grained-pat] 
 
 [`skills/github-funding/SKILL.md`](skills/github-funding/SKILL.md) follows the [Agent Skills](https://agentskills.io) format.
 It walks you through `validate` → `list` → `apply` → `remove`, and asks before every change.
-Install it for your agent with `gh` `≥2.90`:
 
-```sh
-❯ gh skill install edouard-lopez/github-funding github-funding --scope user --agent claude-code
+Install it in Claude Code as a plugin, which also brings updates:
+
+```
+/plugin install github-funding --marketplace edouard-lopez/github-funding
 ```
 
-Replace `claude-code` with `codex`, `mistral-vibe` or [another agent][gh-skill], and update later with `gh skill update github-funding`.
+Or install it for any agent (Codex, Cursor, Mistral Vibe…) with [skills.sh](https://skills.sh):
+
+```sh
+❯ npx skills add edouard-lopez/github-funding
+```
+
+Or with `gh` `≥2.90`, for [any agent it supports][gh-skill]:
+
+```sh
+❯ gh skill install edouard-lopez/github-funding github-funding --scope user --agent codex
+```
 
 Its test prompts live in `skills/github-funding/evals/`.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/edouard-lopez/github-funding/compare/v1.3.0...v1.4.0) (2026-12-22)
+
+
+### Features
+
+* **skill:** install the skill as a Claude Code plugin or with skills.sh ([c9b1633](https://github.com/edouard-lopez/github-funding/commit/c9b1633ad097064d07fa1b978a8d7bbb7ea092909a812aa1ad84c28752e8d0e2))
+
 ## [1.3.0](https://github.com/edouard-lopez/github-funding/compare/v1.2.2...v1.3.0) (2026-12-14)
 
 

@@ -20,6 +20,7 @@ The tool publishes that global file and removes redundant per-repository copies.
 | `internal/ghcli` | implements `scan.GitHub` and `plan.Changer` by running `gh api` |
 | `docs/assets` | README screenshots, one per command: dry-run only, never showing a private repository |
 | `skills/github-funding` | portable `SKILL.md` (Agent Skills format) and its eval cases |
+| `.claude-plugin` | Claude Code plugin and marketplace manifests for the skill; release-please bumps `plugin.json` version |
 
 ## Commands
 
