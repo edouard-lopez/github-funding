@@ -1,0 +1,12 @@
+{
+  "name": "github-funding",
+  "description": "The github-funding agent skill",
+  "owner": { "name": "Édouard Lopez" },
+  "plugins": [
+    {
+      "name": "github-funding",
+      "source": "./",
+      "description": "Set up one global FUNDING.yml (GitHub Sponsor button) for a user or organization, and clean up per-repository copies."
+    }
+  ]
+}

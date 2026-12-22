@@ -106,9 +106,16 @@ Screenshots are available in [./docs/ directory](./docs/).
 [`skills/github-funding/SKILL.md`](skills/github-funding/SKILL.md) follows the [Agent Skills](https://agentskills.io) format.
 It walks you through validate → list → apply → remove, and asks before every change.
 
+Install it in Claude Code as a plugin, which also brings updates:
+
+```
+/plugin install github-funding --marketplace edouard-lopez/github-funding
+```
+
+Or install it for any agent (Codex, Cursor, Mistral Vibe…) with [skills.sh](https://skills.sh):
+
 ```sh
-ln -s "$PWD/skills/github-funding" ~/.claude/skills/github-funding   # Claude Code
-ln -s "$PWD/skills/github-funding" ~/.agents/skills/github-funding   # Codex, Mistral Vibe
+npx skills add edouard-lopez/github-funding
 ```
 
 Its test prompts live in `skills/github-funding/evals/`.
