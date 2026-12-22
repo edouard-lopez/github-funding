@@ -7,14 +7,12 @@ compatibility: Needs the github-funding CLI (Go) and an authenticated gh CLI.
 
 # github-funding
 
-GitHub shows a Sponsor button from a `FUNDING.yml`.
-A public repository named `.github` can hold a default one for its owner.
-GitHub uses that default for every repository **without** its own `FUNDING.yml`.
+GitHub applies the `FUNDING.yml` of an owner's public `.github` repository to every repository **without** its own.
 So one global file is enough, and per-repository copies only override it.
 
 The `github-funding` CLI does the GitHub work; this skill drives the conversation.
-The CLI previews every change by default and changes GitHub only with `--yes`.
-Run `--yes` only after the user confirms the exact preview, because every change opens pull requests in their repositories.
+The CLI is non-destructive by default: it only previews changes unless you pass `--yes`.
+Run `--yes` only after the user confirms the exact preview: it opens pull requests or changes settings in their repositories.
 
 ## 1. Check the tools
 
@@ -30,7 +28,7 @@ Creating a `.github` repository in an organization needs owner rights on it.
 
 Ask which GitHub users or organizations to handle, if the user did not say.
 Accept URLs like `https://github.com/acme-org` and keep only the owner name.
-Handle owners one at a time, and finish one before starting the next.
+Finish one owner before starting the next.
 
 ## 3. Get a valid global FUNDING.yml
 
@@ -62,7 +60,7 @@ Show the output to the user as is. The icons mean:
 | ✔ | identical to the global file: safe to remove |
 | ⚠️ | differs: in the diff, `-` lines are what the repository would lose, `+` lines what the global file brings |
 | 📦 | archived repository: read-only, always skipped |
-| 🔀 | fork: skipped unless the user asks to include forks (`--forks`); an included fork keeps the 🔀 prefix, since few forks have commits that justify donations |
+| 🔀 | fork: skipped unless the user asks to include forks (`--forks`); an included fork keeps the 🔀 prefix |
 
 The first lines show the state of the owner's `.github` repository:
 
@@ -117,14 +115,14 @@ Add `--forks` only if the user asked to include forks.
 
 ## 7. Turn on the Sponsor button
 
-GitHub shows the button only in repositories whose Sponsorships setting is on, and it is off by default.
+GitHub shows the button only in repositories whose Sponsorships setting (_Settings → General → Features_) is on; it is off by default.
 If step 4 listed repositories with the button off, preview the change:
 
 ```sh
 github-funding apply OWNER --enable-sponsorships --all   # preview
 ```
 
-Offer the listed repositories too: the user may pick some (`apply OWNER REPO1 REPO2 --enable-sponsorships`).
+The user may also pick some repositories: `apply OWNER REPO1 REPO2 --enable-sponsorships`.
 
 Tell the user this changes a repository setting directly, without a pull request, and needs Administration write access.
 Ask: "Turn on the Sponsor button in these repositories?" Only after a clear yes:
@@ -134,14 +132,12 @@ github-funding apply OWNER --enable-sponsorships --all --yes
 ```
 
 To hide the button again, use `--disable-sponsorships` the same way.
-
 Add `--forks` only if the user asked to include forks.
 
 ## 8. Report
 
-List the pull request URLs the CLI printed, grouped by owner.
-List the repositories whose Sponsor button was turned on.
-Remind the user that nothing changes until those pull requests are merged.
+List, per owner, the pull request URLs the CLI printed and the repositories whose Sponsor button changed.
+Remind the user that file changes take effect only once those pull requests are merged.
 
 ## When a command fails
 
